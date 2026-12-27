@@ -1,0 +1,37 @@
+# Vuoro on a shared server, kept separate from the other app on it:
+# - its own Docker project ("vuoro"), folder (~/vuoro), image, database file and secret
+# - its own network "vuoro_edge": only Vuoro and the Caddy front door are on it, so Vuoro
+#   cannot reach the other app's database, Redis or app (they stay on "cms_default")
+# - no ports opened on the server; Caddy forwards your shop's Vuoro address to it
+# - capped memory/CPU/logs, so it can never slow the other app down
+name: vuoro
+
+services:
+  vuoro:
+    build: .
+    image: vuoro-app:local
+    restart: unless-stopped
+    user: "1000:1000"            # the deploy user, so ./pb_data stays readable for backups
+    env_file: vuoro.env          # PIN_SECRET=... (never change or lose this file)
+    environment:
+      TZ: Europe/Helsinki
+    volumes:
+      - ./pb_data:/pb/pb_data
+    networks:
+      edge:
+        aliases: [vuoro-app]     # Caddy forwards to vuoro-app:8090
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 200
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  edge:
+    external: true
+    name: vuoro_edge             # created once with: docker network create vuoro_edge
