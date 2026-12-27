@@ -9,7 +9,7 @@ It has been running in production since November 2026. This public copy has all 
 | For staff | For the owner |
 |---|---|
 | Clock in and out with a PIN, at the right shop | Add workers, set their codes, deactivate them |
-| See their schedule and recent shifts | See who is working now, at which shop |
+| See their schedule and recent shifts | See who is on shift |
 | Submit a missed punch or fix a past shift | Approve or decline corrections, missed punches and delete requests |
 | Swap a shift with a coworker, or claim an open shift | Correct any shift directly, end forgotten clock-outs |
 | Install it on the phone like an app (PWA) | Export monthly hours as a PDF, split by employer company |
