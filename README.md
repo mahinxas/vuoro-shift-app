@@ -51,3 +51,4 @@ For production, change `--origins` in `server/Dockerfile` to your own address an
 
 * [Security test](docs/security/security-test-2026-11-26.md)
 * [UX review of the clock in and out flow](docs/ux/clock-in-out-review.md)
+* [UI and UX testing, December 2026](docs/ux/ui-ux-testing-2026-12-31.md)
