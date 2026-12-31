@@ -18,6 +18,8 @@ RUN apk add --no-cache ca-certificates tzdata unzip wget \
 COPY pb_migrations /pb/pb_migrations
 COPY pb_hooks /pb/pb_hooks
 COPY pb_public /pb/pb_public
+# Files copied from the Mac can be private to one user; the app runs as another user and must be able to read them.
+RUN chmod -R a+rX /pb/pb_migrations /pb/pb_hooks /pb/pb_public
 
 WORKDIR /pb
 EXPOSE 8090

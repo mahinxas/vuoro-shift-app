@@ -3,6 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+// Phones of the same size report widths from 360 to 480, depending on the model and its display size setting. With
+// normal pixels the same text is then up to a quarter smaller on some of them. So in portrait every phone lays the page
+// out 380 wide and fills the screen with it. Tablets, computers, landscape and narrower phones are left as they are.
+(function(){
+  var tag=document.querySelector('meta[name=viewport]'),normal=tag.content,portrait=matchMedia('(orientation:portrait)');
+  function fit(){
+    var side=Math.min(screen.width,screen.height);
+    var want=portrait.matches&&matchMedia('(pointer:coarse)').matches&&side>380&&side<600?'width=380,viewport-fit=cover':normal;
+    if(tag.content!==want)tag.content=want;
+  }
+  fit();
+  if(portrait.addEventListener)portrait.addEventListener('change',fit);
+})();
+</script>
 <title>Vuoro · Shifts & Hours</title>
 <meta name="theme-color" content="#FAFAF9">
 <meta name="description" content="Shifts, clock-ins and monthly hours">
@@ -18,29 +33,60 @@
 /* Mona Sans (SIL Open Font License, see /fonts/LICENSE-mona-sans.txt), served from this server */
 @font-face{font-family:"Mona Sans";font-style:normal;font-display:swap;font-weight:200 900;src:url(/fonts/mona-sans-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Mona Sans";font-style:normal;font-display:swap;font-weight:200 900;src:url(/fonts/mona-sans-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-:root{--btn:#007A34;--btnd:#006B2D;--bg:#FAFAF9;--sf:#FFF;--ink:#18181B;--mut:#71717A;--ln:#E4E4E7;--ac:#009841;--acd:#007A34;--ok:#009841;--warn:#B45309;--r:10px}
+:root{--btn:#007A34;--btnd:#006B2D;--bg:#FAFAF9;--sf:#FFF;--ink:#18181B;--mut:#5B5B64;--ln:#E4E4E7;--ac:#009841;--acd:#007A34;--ok:#009841;--warn:#B45309;--r:10px}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{overscroll-behavior:none;background:var(--bg);color:var(--ink);font:15px/1.5 "Mona Sans",-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-.num{font-variant-numeric:tabular-nums}
+html,body{overscroll-behavior:none;background:var(--bg);color:var(--ink);font:16px/1.5 "Mona Sans",-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+/* digits of equal width only where they tick or stand in columns; elsewhere the font's normal, rounder digits */
+.timer{white-space:nowrap}.timer i{display:inline-block;width:.66em;text-align:center;font-style:normal}.timer i.c{width:.3em}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .offline{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;background:#FFFBEB;color:#92400E;border-top:1px solid #FDE68A;border-bottom:1px solid #FDE68A;font-size:13.5px;font-weight:500;padding:8px 16px;text-align:center}
 body.is-login .offline{bottom:0}
 .alert{margin-top:12px;border:1px solid #FECACA;background:#FEF2F2;color:#991B1B;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45}
-.hint{margin-top:10px;font-size:13.5px;color:var(--mut)}.hint b{color:var(--ink);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 8px}.tiles>*{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:6px 2px;text-align:center;min-height:52px}.tiles b{display:block;font-size:19px;font-weight:650;line-height:1.25;color:var(--acd)}.tiles span{display:block;font-size:13.5px;line-height:1.3;color:#3F3F46}.tiles button:active{background:#F4F4F5}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;min-height:44px}.mnav>div{display:flex;align-items:center;gap:4px;font-size:20px}.mnav b{font-weight:650}.mnav .ic{width:44px;height:44px}.mnav .ic:disabled{opacity:.35;cursor:default}
+.cal{display:grid;grid-template-columns:22px repeat(7,minmax(0,1fr));gap:4px;align-items:center;padding-bottom:5px}.cal .dh,.cal .wn{font-size:14px;color:#3F3F46;text-align:center}.cal .wn{text-align:left}
+.cd,.sc,.mnav .ic,.tiles>*{touch-action:manipulation}
+.cd{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;height:46px;height:clamp(42px,6.5svh,52px);border-radius:8px;background:#E9E9EC;color:#27272A;line-height:1.15;transition:background .15s}.cd b{font-size:17px;font-weight:500}.cd span{font-size:12px;letter-spacing:-.01em}
+.cd.on{background:var(--btn);color:#fff}.cd.on b{font-weight:650}.cd.on.past{background:#D3EBDB;color:#14532D}.cd.today b{background:var(--ink);color:#fff;border-radius:6px;padding:0 6px;font-weight:650}.cd.today.on b{background:#fff;color:var(--btnd)}.cd.sel{outline:2px solid var(--ink);outline-offset:1.5px}
+.cd i{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#FBBF24;box-shadow:0 0 0 1.5px #fff}
+.st.dayname{font-size:16px;margin:0 0 6px}
+/* the tapped day stays in view above the menu, also on short screens */
+@media (max-width:640px) and (max-height:700px){main{padding-top:9px}.tiles{margin:8px 0 4px}.mnav{margin:4px 0 2px}.cd{height:40px}}
+.mday{position:sticky;bottom:var(--menu,64px);background:var(--bg);padding:7px 0 7px}.mroster{margin-top:14px}.mroster .btn{width:100%}
+.sc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sf);border:1px solid var(--ln);border-left:4px solid var(--btn);border-radius:var(--r);padding:9px 14px;min-height:60px}.sc+.sc{margin-top:8px}.sc:active{background:#F4F4F5}.sc.past{border-left-color:#B7E4C7}.sc.past .sc-m b{font-weight:500}
+.sc-m{flex:1;min-width:0}.sc-m b{display:block;font-size:18px;font-weight:650}.sc-m>span{display:block;font-size:15px;color:var(--mut)}.sc-d{width:36px;flex:none;font-size:14px;color:var(--mut)}.sc-d b{display:block;font-size:20px;line-height:1.1;font-weight:600;color:var(--ink)}
+.chev{width:8px;height:8px;border:solid var(--mut);border-width:1.8px 1.8px 0 0;transform:rotate(45deg);flex:none}
+.sd-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.sd{border:1px solid var(--ln);border-radius:var(--r);margin-top:16px}.sd>div{display:flex;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--ln)}.sd>div:first-child{border-top:0}.sd dt{color:var(--mut)}.sd dd{font-weight:650;font-size:18px}
+.sd-shop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;background:#F4F4F5;border-radius:var(--r);color:var(--ink);text-decoration:none}.sd-shop b{display:block;font-weight:600}.sd-shop>span>span{font-size:15px;color:var(--mut)}
+@media (min-width:1024px){.tiles{max-width:640px;gap:12px}.tiles>*{padding:18px 10px}.tiles b{font-size:26px}.tiles span{font-size:15px}.mnav{max-width:640px}.sched-head:has(+.tiles){max-width:640px}.mday{position:static;padding:0;margin:0}.mroster .btn{width:auto}.mnav>div{font-size:21px}.mcal{display:grid;grid-template-columns:minmax(0,640px) minmax(260px,1fr);gap:36px;align-items:start}.cal{gap:8px;grid-template-columns:32px repeat(7,minmax(0,1fr))}.cal .dh,.cal .wn{font-size:14px}.cd{height:66px}.cd b{font-size:19px}.cd span{font-size:13.5px}.st.dayname{font-size:18px;margin:0 0 10px}.slist{max-width:640px}}
+.reqs>*+*{margin-top:10px}.req{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:14px}.req .t{font-weight:650;font-size:17px;margin-top:6px}.req .s{font-size:15px;color:var(--mut)}.req-n{margin-top:6px;font-size:15px}
+.req-b{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:12px}.req-b .btn{width:100%;padding:0 6px}
+.none{margin-top:16px;padding:22px 18px;text-align:center;background:var(--sf);border:1px solid var(--ln);border-radius:var(--r)}.none b{font-size:17px;font-weight:650}.none p{margin-top:4px;color:var(--mut);font-size:15px}
+.check{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin:16px 0 0;cursor:pointer}.check input{width:20px;height:20px;min-height:0;flex:none;margin:1px 0 0;padding:0;accent-color:var(--btn)}.check small{display:block;font-size:13px;color:var(--mut)}
+.file{position:relative;cursor:pointer;color:#fff;margin:16px 0 0}.file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.file:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.ro details{border-top:1px solid var(--ln)}.ro details:first-child{border-top:0}.ro summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none;min-height:48px}.ro summary::-webkit-details-marker{display:none}
+.ro summary::after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:0 1.8px 1.8px 0;transform:rotate(45deg);flex:none;margin:-4px 2px 0 0}.ro details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.ro .in{padding:0 14px 12px}.ro .ln{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}.ro .ln s{color:var(--mut)}
+.ro-t{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px;gap:8px;align-items:center;padding:6px 0;font-size:14px}.ro-t input{min-height:44px;padding:8px}
+.warnbox{margin-top:12px;border:1px solid #FDE68A;background:#FFFBEB;color:#92400E;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45}.warnbox ul,.alert ul{margin:4px 0 0 18px}
+.tip{margin-top:12px;background:#EEF8F1;border:1px solid #B7E4C7;color:#14532D;border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.4}
+.hint{margin-top:10px;font-size:14.5px;color:var(--mut)}.hint b{color:var(--ink);font-weight:600}
 .sumcard{background:var(--bg);border:1px solid var(--ln);border-radius:var(--r);padding:12px 14px;margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
 .sumcard .k{font-size:12.5px;color:var(--mut)}.sumcard .v{font-weight:600}
-select,input,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:11px 12px;width:100%;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+select,input,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:11px 12px;width:100%;min-width:0;max-width:100%}
 /* iPhone Safari/Chrome give date and time boxes a built-in minimum width that ignores width:100%,
    which pushed the Clock In / Clock Out row wider than the screen. Drop the native box styling so they fit. */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-height:46px;line-height:1.3;text-align:left}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{margin-left:auto}
+select{-webkit-appearance:none;appearance:none;padding-right:38px;background:var(--sf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%2318181B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5'/%3E%3C/svg%3E") no-repeat right 14px center}
 select:focus,input:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
-label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
 .top{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top);background:rgba(250,250,249,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
 .top-in{max-width:720px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
-.top img{height:26px;border-radius:4px}
+.top img{height:30px;border-radius:4px}
 .brand{font-weight:650;letter-spacing:-.01em}
 .seg{margin-left:auto;display:flex;border:1px solid var(--ln);border-radius:9px;background:var(--sf);padding:2px}
 .seg button{padding:6px 11px;border-radius:7px;font-size:13px;color:var(--mut);transition:background .15s,color .15s}
@@ -50,19 +96,20 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
 main{max-width:720px;margin:0 auto;padding:16px 16px 110px}
 .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .tabs-in{max-width:720px;margin:0 auto;display:flex}
-.tabs button{flex:1;padding:9px 4px 11px;font-size:12px;color:var(--mut);position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
-.tabs .nav-ic{width:22px;height:22px}
+.tabs button{flex:1;padding:9px 2px 10px;font-size:13px;letter-spacing:-.01em;color:var(--mut);position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs .nav-ic{width:26px;height:26px}
 .tabs button .badge{position:absolute;top:4px;left:calc(50% + 6px);margin:0}
 .side-brand,.side-foot{display:none}
 .tabs button.on{color:var(--ink);font-weight:600}
 .tabs button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:2px;background:var(--ac)}
 .badge{display:inline-block;min-width:17px;padding:0 5px;border-radius:9px;background:var(--btn);color:#fff;font-size:11px;line-height:17px;margin-left:4px}
-h2{font-size:22px;letter-spacing:-.02em;font-weight:650}
-h3{font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:26px 0 8px}
-.sub{color:var(--mut);font-size:14px}
+.pt{font-size:24px;line-height:1.2;letter-spacing:-.02em;font-weight:650}
+.st{font-size:17px;font-weight:650;letter-spacing:-.01em;margin:26px 0 9px}
+.sub{color:var(--mut);font-size:15px}
 .card{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r)}
-.status{padding:20px}
-.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;border:1px solid var(--ln)}
+.status{padding:18px}.hello{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.next{margin-top:14px;padding:12px 14px;border-left:4px solid var(--btn);background:#F3F8F5;border-radius:8px}.next span{display:block;font-size:15px;color:#3F3F46}.next b{display:block;font-size:30px;font-weight:650;letter-spacing:-.02em;line-height:1.25}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;padding:4px 10px;border-radius:99px;border:1px solid var(--ln)}
 .dot{width:8px;height:8px;border-radius:50%;background:#A1A1AA}
 .pill.on .dot{background:var(--ok)}.pill.brk .dot{background:var(--warn)}
 .timer{font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1.05;margin:14px 0 4px}
@@ -72,34 +119,35 @@ h3{font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;lett
 .btn.pri{background:var(--btn);color:#fff}.btn.pri:active{background:var(--btnd)}
 .btn[disabled]{opacity:.6;cursor:default}
 .btn.sec{background:var(--sf);border:1px solid var(--ln)}.btn.sec:active{background:#F4F4F5}
-.btn.dark{background:var(--ink);color:#fff}
-.btn.sm{min-height:40px;font-size:14px;width:auto;padding:0 14px}
+.btn.bad{color:#B91C1C}.btn.dark{background:var(--ink);color:#fff}
+.btn.sm{min-height:42px;font-size:15px;width:auto;padding:0 14px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
-.row2>*{min-width:0}
+.row2>*{min-width:0}.row2 .btn.sm{padding:0 6px;font-size:14.5px;letter-spacing:-.01em}
 .stack>*+*{margin-top:10px}
 .list{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r)}
 .item{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--ln)}
 .item:first-child{border-top:0}
+.item.tap::after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:1.8px 1.8px 0 0;transform:rotate(45deg);flex:none;margin-left:-4px}
 .item.tap{cursor:pointer;transition:background .15s}.item.tap:hover{background:#FAFAFA}
-.item .grow{flex:1;min-width:0}
+.item .grow{flex:1;min-width:0}.item.dim .t,.item.dim .s{color:#71717A}.item.dim .t{font-weight:500}
 .item .t{font-weight:600}
-.item .s{font-size:13px;color:var(--mut)}
-.tag{font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--ln);color:var(--mut);white-space:nowrap}
+.item .s{font-size:14px;color:var(--mut)}
+.tag{font-size:13px;padding:2px 8px;border-radius:6px;border:1px solid var(--ln);color:var(--mut);white-space:nowrap}
 .tag.ac{border-color:#B7E4C7;color:var(--acd);background:#EEF8F1}
 .tag.ok{border-color:#B7E4C7;color:var(--acd);background:#EEF8F1}
 .tag.warn{border-color:#FDE68A;color:var(--warn);background:#FFFBEB}
-.day{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:12px 14px;border-top:1px solid var(--ln)}
+.day{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:12px 14px;border-top:1px solid var(--ln)}
 .day:first-child{border-top:0}
 .day.today{background:#F5FBF7}
 .day .d{font-size:13px;color:var(--mut)}.day .d b{display:block;font-size:20px;color:var(--ink);font-weight:600;line-height:1.1}
-.day.today .d b{color:var(--ac)}
+.day.today .d b{color:var(--acd)}
 .sh{display:flex;align-items:center;gap:10px;padding:7px 0}
 .sh+.sh{border-top:1px dashed var(--ln)}
-.sh .tm{font-weight:600;width:108px;flex:none}
-.empty{color:var(--mut);font-size:13px;padding:6px 0}
+.sh{gap:8px}.sh .tm{font-weight:600;width:90px;letter-spacing:-.01em;flex:none}button.sh{width:100%;text-align:left}.sh-m{flex:1;min-width:0}.sh-m b,.sh-m>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-m b{font-weight:600;line-height:1.3}.sh-m>span{font-size:14px;letter-spacing:-.01em;color:var(--mut)}
+.empty{color:var(--mut);font-size:14px;padding:6px 0}
 .weeknav{display:flex;align-items:center;gap:8px;margin:14px 0 10px}
 .weeknav .lbl{flex:1;text-align:center;font-weight:600}
-.ic{width:40px;height:40px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);font-size:18px}
+.ic{width:44px;height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);font-size:18px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:var(--r);overflow:hidden}
 .stats>div{background:var(--sf);padding:14px}
 .stats .k{font-size:12.5px;color:var(--mut)}.stats .v{font-size:24px;font-weight:600;letter-spacing:-.02em}
@@ -113,28 +161,31 @@ tr.tap{cursor:pointer}tr.tap:hover td{background:#FAFAFA}tr.tap:focus-visible{ou
 td.note{white-space:normal;color:var(--mut);min-width:140px}
 .scroll{overflow-x:auto;overscroll-behavior-x:contain}
 .ctrl{display:flex;gap:8px;margin-top:12px}.ctrl>*{flex:1}
-.fab{position:fixed;right:16px;bottom:86px;z-index:4;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.acts .btn{width:100%}
+body:has(.sheet-bg){overflow:hidden}.sheet:focus{outline:0}
+.sheet-f{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--sf);margin:16px -18px calc(-18px - env(safe-area-inset-bottom));padding:12px 18px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--ln)}
 .sheet-bg{position:fixed;inset:0;background:rgba(24,24,27,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fd .15s}
 .sheet{overscroll-behavior:contain;background:var(--sf);width:100%;max-width:520px;border-radius:14px 14px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;overflow-x:hidden;animation:up .2s ease-out}
 @media(min-width:640px){.sheet-bg{align-items:center}.sheet{border-radius:14px}}
-.sheet h4{font-size:18px;font-weight:650;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:center}
-.x{font-size:22px;color:var(--mut);width:36px;height:36px}
+.sheet .sh-t{font-size:20px;font-weight:650;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:center}
+.x{position:relative;width:44px;height:44px;margin:-8px -10px -8px 0;flex:none}.x::before,.x::after{content:"";position:absolute;left:13px;top:21px;width:18px;height:2px;border-radius:2px;background:var(--ink)}.x::before{transform:rotate(45deg)}.x::after{transform:rotate(-45deg)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{padding:9px 13px;border:1px solid var(--ln);border-radius:8px;font-size:14px;background:var(--sf)}
+.chip{padding:9px 13px;border:1px solid var(--ln);border-radius:8px;font-size:15px;background:var(--sf)}
+.chip small{font-size:13px;color:var(--mut)}.chip.on small{color:#D4D4D8}.chip:disabled small{color:inherit}.chip:disabled{background:#F4F4F5;color:#60606A;cursor:default}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:30;animation:fd .15s}
 body:has(.sheet-bg) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 @keyframes fd{from{opacity:0}}@keyframes up{from{transform:translateY(24px);opacity:.6}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.foot{margin-top:28px;font-size:12px;color:var(--mut);text-align:center}
+.foot a{display:inline-block;padding:12px}.foot{margin-top:18px;font-size:14px;color:var(--mut);text-align:center}
 .foot button{text-decoration:underline;color:var(--mut)}
 .sched-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 12px;padding-bottom:12px;border-bottom:1px solid var(--ln)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 12px;}
 .wk{display:flex;align-items:center;gap:6px}
 .wk-lbl{display:flex;flex-direction:column;align-items:center;min-width:132px;line-height:1.2}
-.wk-lbl b{font-size:15px}.wk-lbl span{font-size:12.5px;color:var(--mut)}
+.wk-lbl b{font-size:16px}.wk-lbl span{font-size:13.5px;color:var(--mut)}
 .ic.sm{width:34px;height:34px;font-size:16px}
-.link{font-size:13px;color:var(--acd);font-weight:600;padding:6px 8px}
+.link{font-size:15px;color:var(--acd);font-weight:600;padding:10px 8px}
 /* ---------- sign-in, laid out like the shop register: brand panel + PIN panel ---------- */
 body.is-login .top,body.is-login .tabs{display:none}
 body.is-login main{max-width:none;padding:0}
@@ -142,8 +193,8 @@ body.is-login main{max-width:none;padding:0}
 .lg-brand{background:#009941;color:#fff;display:flex;flex-direction:column;gap:24px;padding:clamp(24px,4vw,56px);padding-top:calc(clamp(24px,4vw,56px) + env(safe-area-inset-top))}
 .lg-logo{width:clamp(220px,26vw,400px);height:auto;display:block;border-radius:6px}
 .lg-clock{margin:auto 0}
-.lg-time{font-size:clamp(72px,10vw,150px);font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-.lg-date{font-size:clamp(20px,2vw,28px);font-weight:500;margin-top:12px}
+.lg-time{font-size:clamp(72px,10vw,150px);font-weight:600;letter-spacing:-.03em;line-height:1}
+.lg-date{font-size:clamp(20px,2vw,28px);font-weight:700;margin-top:12px}
 .lg-counter{background:rgba(0,0,0,.2);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .lg-counter .lbl{font-size:15px;font-weight:650}
 .lg-seg{display:flex;gap:8px;flex-wrap:wrap}
@@ -161,7 +212,7 @@ body.is-login main{max-width:none;padding:0}
 .pinmsg{min-height:24px;font-size:15px;color:var(--mut);text-align:center}
 .pinmsg.bad{color:#B91C1C;font-weight:500}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
-.pad button{height:clamp(56px,8.5vh,84px);border-radius:12px;background:#E3E5E6;font-size:28px;font-weight:500;font-variant-numeric:tabular-nums;transition:background .12s}
+.pad button{height:clamp(56px,8.5vh,84px);border-radius:12px;background:#E3E5E6;font-size:28px;font-weight:500;transition:background .12s}
 .pad button:hover{background:#D9DCDD}
 .pad button:active{background:#CCD0D2}
 .pad button.fn{background:none;font-size:16px;font-weight:600;color:var(--mut)}
@@ -173,7 +224,7 @@ body.is-login main{max-width:none;padding:0}
 .lg-actions button.go{background:var(--btn);color:#fff}
 .lg-actions button.go:hover{background:var(--btnd)}
 .lg-help{margin-top:18px;font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.lg-help a{color:var(--acd);font-weight:600}
+.lg-help{align-items:center}.lg-help a{padding:12px 0;color:var(--acd);font-weight:600}
 .lg-result{text-align:center}
 .lg-result .ic{width:76px;height:76px;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;color:#fff;background:var(--btn)}
 .lg-result.bad .ic{background:#B45309}
@@ -182,27 +233,28 @@ body.is-login main{max-width:none;padding:0}
 .lg-result .lg-actions{grid-template-columns:1fr;margin-top:28px}
 @media (max-width:899px){
   .lg{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  .lg-brand{flex-direction:row;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top))}
-  .lg-logo{width:112px}
+  .lg-brand{flex-direction:row;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top))}
+  .lg-logo{width:96px}
   .lg-clock{margin:0 0 0 auto;text-align:right}
   .lg-time{font-size:42px}
-  .lg-date{font-size:14px;margin-top:2px}
+  .lg-date{font-size:19px;margin-top:2px;letter-spacing:-.01em}
   .lg-counter{width:100%;padding:8px 10px;gap:8px}
-  .lg-counter .lbl{font-size:13.5px}
-  .lg-seg button{min-height:40px;padding:0 12px;font-size:14px}
-  .lg-panel{align-items:flex-start;padding:22px 18px 30px}
-  .lg-box h1{font-size:28px}
-  .pad button{height:clamp(54px,7.4vh,66px);font-size:26px}
-  .lg-actions{gap:10px}
+  .lg-counter .lbl{font-size:14px}
+  .lg-counter{flex-wrap:nowrap}.lg-seg{flex:1;flex-wrap:nowrap;gap:6px}.lg-seg button{flex:auto;min-height:42px;padding:0 6px;font-size:14px;letter-spacing:-.01em}
+  .lg-panel{align-items:flex-start;padding:16px 18px 12px}.dots{margin:14px 0 2px}.pinmsg{min-height:22px}.pad{gap:9px;margin-top:4px}
+  .lg-box h1{font-size:25px}
+  .pad button{height:52px;height:clamp(44px,7.4svh,66px);font-size:26px}
+  .lg-actions{gap:9px;margin-top:12px}.lg-help{margin-top:4px}
   .lg-actions button{font-size:16px}
 }
-.acct-name{font-size:13.5px;font-weight:600;text-align:right;line-height:1.2}.acct-name span{display:block;font-weight:400;color:var(--mut);font-size:12px}
-.code{font-variant-numeric:tabular-nums;letter-spacing:.18em;font-weight:600}
+@media (max-width:899px) and (max-height:690px){.lg-panel{padding-top:10px;padding-bottom:4px}.lg-help a{padding:7px 0}.dots{margin-top:10px}.lg-actions button{min-height:52px}}
+.acct-name{font-size:15px;font-weight:600;text-align:right;line-height:1.2}.acct-name span{display:block;font-weight:400;color:var(--mut);font-size:13.5px}
+.code{letter-spacing:.18em;font-weight:600}.code::placeholder{letter-spacing:0;font-size:15px;font-weight:400}
 body.wide main,body.wide .top-in,body.wide .who{max-width:1100px}
 .mode{display:flex;border:1px solid var(--ln);border-radius:9px;background:var(--sf);padding:2px;width:max-content}
-.mode button{padding:6px 12px;border-radius:7px;font-size:13px;color:var(--mut)}.mode button.on{background:var(--ink);color:#fff}
+.mode button{min-height:40px;padding:0 12px;border-radius:7px;font-size:15px;color:var(--mut)}.mode button.on{background:var(--ink);color:#fff}
 .grid-wrap{overflow-x:auto;overscroll-behavior-x:contain;background:var(--sf);border:1px solid var(--ln);border-radius:var(--r)}
-.grid{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;table-layout:fixed;font-size:12.5px}
+.grid{border-collapse:separate;border-spacing:0;width:100%;min-width:800px;table-layout:fixed;font-size:13.5px}
 .grid th,.grid td{border-top:0;border-left:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:5px;vertical-align:top;white-space:normal}
 .grid th{background:var(--bg);font-weight:600;text-align:center;color:var(--mut);position:sticky;top:0}
 .grid th.today{color:var(--acd);background:#EEF8F1}
@@ -230,7 +282,7 @@ body.wide main,body.wide .top-in,body.wide .who{max-width:1100px}
   .tabs{top:0;bottom:0;right:auto;width:264px;border-top:0;border-right:1px solid var(--ln);display:flex;flex-direction:column;padding:0;overflow-y:auto}
   .side-brand{display:block;background:#009941;padding:22px 22px 18px}
   .side-brand img{width:150px;display:block}
-  .side-sub{color:#fff;font-size:14.5px;font-weight:650;margin-top:12px}
+  .side-sub{color:#fff;font-size:19px;font-weight:700;margin-top:12px}
   .tabs-in{flex-direction:column;max-width:none;margin:0;padding:14px 12px;gap:4px;flex:1}
   .tabs button{flex:none;flex-direction:row;gap:14px;padding:0 14px;min-height:54px;border-radius:10px;font-size:17px;color:var(--ink);font-weight:500;text-align:left;transition:background .15s}
   .tabs button:hover{background:#F4F4F5}
@@ -241,22 +293,22 @@ body.wide main,body.wide .top-in,body.wide .who{max-width:1100px}
   .side-foot{display:block;border-top:1px solid var(--ln);padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
   .side-user b{display:block;font-size:16.5px;font-weight:650}.side-user span{font-size:14.5px;color:var(--mut)}
   .side-foot .btn{width:100%;margin-top:12px;min-height:48px;font-size:16px}
-  .side-foot a{display:block;margin-top:12px;font-size:14.5px;color:var(--acd);font-weight:600;text-align:center}
+  .side-foot a{display:block;padding:10px 0;margin-top:4px;font-size:14.5px;color:var(--acd);font-weight:600;text-align:center}
   main,body.wide main{margin-left:264px;max-width:1240px;padding:36px 44px 72px}
   main>.foot{display:none}
   .offline{left:264px;bottom:0}
   body.is-login main{margin-left:0;max-width:none;padding:0}
   body.is-login .offline{left:0}
-  h2{font-size:32px}
-  h3{font-size:14px;margin:32px 0 12px}
+  .pt{font-size:32px}
+  .st{font-size:19px;margin:32px 0 12px}
   .sub{font-size:16px}
   label{font-size:15px;margin:16px 0 7px}
   select,input,textarea{font-size:17px;padding:13px 14px}
   .btn{min-height:62px;font-size:19px}
-  .btn.sm{min-height:48px;font-size:16px;padding:0 20px}
+  .btn.sm,.row2 .btn.sm{min-height:48px;font-size:16px;padding:0 20px}
   .status{padding:30px 32px}
   .pill{font-size:15px;padding:6px 14px}
-  .timer{font-size:104px;margin:18px 0 8px}
+  .timer{font-size:86px;margin:18px 0 8px}
   .status .sub,.hint{font-size:17px}
   .meta{font-size:15px}
   .alert{font-size:16px;padding:12px 14px}
@@ -279,13 +331,13 @@ body.wide main,body.wide .top-in,body.wide .who{max-width:1100px}
   table{font-size:16px}th{font-size:13.5px}th,td{padding:13px 16px}
   td.note{min-width:220px}
   .ctrl{gap:12px;max-width:640px}
-  .fab{right:40px;bottom:36px}
+  .reqs{max-width:640px}.acts{display:flex}.acts .btn{width:auto}
   .toast{bottom:36px;left:calc(50% + 132px);font-size:16px;padding:12px 20px}
-  .sheet{max-width:620px;padding:26px 28px}
-  .sheet h4{font-size:24px}
+  .sheet{max-width:620px;padding:26px 28px}.sheet-f{bottom:-26px;margin:18px -28px -26px;padding:16px 28px 26px}
+  .sheet .sh-t{font-size:24px}
   .sumcard{padding:16px 18px}.sumcard .k{font-size:14px}.sumcard .v{font-size:18px}
   .clock-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}
-  .clock-side h3{margin-top:0}
+  .clock-side .st{margin-top:0}
   .grid{font-size:14px}.grid .nm{width:150px}.grid .nm b{font-size:15px}.grid .nm span{font-size:13px}
   .grid td.cell{height:66px}.blk{padding:6px 8px}.blk b{font-size:14.5px}.blk span{font-size:12.5px}
   .grid tfoot td{font-size:15px}
@@ -343,7 +395,7 @@ const shopOf=id=>SHOPS.find(s=>s.id===id)||SHOPS[0];
 
 /* ---------- server state (PocketBase) ---------- */
 const TOKEN_KEY='vuoro.token',PREF_KEY='vuoro.prefs';
-let S={session:null,staff:[],formerStaff:[],manager:{name:'Owner',title:'Owner'},shifts:[],punches:[],transfers:[],active:{},view:'staff',me:null,tab:'clock',mgrTab:'schedule',schedMode:'grid'};
+let S={session:null,staff:[],formerStaff:[],manager:{name:'Owner',title:'Owner'},shifts:[],punches:[],transfers:[],active:{},view:'staff',me:null,tab:'clock',mgrTab:'schedule',schedMode:matchMedia('(min-width:900px)').matches?'grid':'list',myMode:'cal'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(PREF_KEY)||'{}'))}catch(e){}
 let token=localStorage.getItem(TOKEN_KEY)||'';
 const COLS=['shifts','punches','transfers'];
@@ -416,6 +468,7 @@ async function listAll(col,filter){
 }
 const fromRec=(col,r)=>{const o={id:r.id};FIELDS[col].forEach(f=>{o[f]=NULLABLE.includes(f)?(r[f]||null):r[f]});return o};
 const toRec=(col,o)=>{const b={};FIELDS[col].forEach(f=>{let v=o[f];if(v===undefined)return;if(NULLABLE.includes(f))v=v||'';b[f]=v});return b};
+let gridWeek=null; // the week the team calendar was last drawn for
 let loaded=false;
 // Returns false (and changes nothing) if something was changed or signed out while it was loading.
 async function loadAll(){
@@ -427,8 +480,8 @@ async function loadAll(){
     listAll('transfers',`status = "pending" || at >= ${addDays(new Date(),-120).getTime()}`)]);
   if(v!==rev||unsaved||S.session?.id!==who)return false;
   const own=users.find(u=>u.kind==='owner');
-  S.manager={id:own?.id,name:own?.name||'Owner',title:'Owner',hasPin:!!own?.has_pin};
-  const person=u=>({id:u.id,name:u.name,role:u.role||'Kokki',hasPin:!!u.has_pin});
+  S.manager={id:own?.id,name:own?.name||'Owner',title:'Owner',hasPin:!!own?.has_pin,also:Array.isArray(own?.roster_names)?own.roster_names:[]};
+  const person=u=>({id:u.id,name:u.name,role:u.role||'Kokki',hasPin:!!u.has_pin,canRoster:!!u.can_roster,also:Array.isArray(u.roster_names)?u.roster_names:[]});
   S.staff=users.filter(u=>u.kind==='worker'&&u.active).map(person).sort((a,b)=>a.name.localeCompare(b.name));
   S.formerStaff=users.filter(u=>u.kind==='worker'&&!u.active).map(person);
   S.shifts=shifts.map(r=>fromRec('shifts',r));
@@ -443,7 +496,7 @@ async function loadAll(){
 }
 let queue=Promise.resolve();
 function save(){
-  localStorage.setItem(PREF_KEY,JSON.stringify({tab:S.tab,mgrTab:S.mgrTab,schedMode:S.schedMode}));
+  localStorage.setItem(PREF_KEY,JSON.stringify({tab:S.tab,mgrTab:S.mgrTab,schedMode:S.schedMode,myMode:S.myMode}));
   if(S.session){rev++;queue=queue.then(pushChanges).catch(()=>{})}
 }
 async function pushChanges(){
@@ -493,7 +546,7 @@ async function refresh(){
 }
 // Opened without a working connection: say so, stay signed in, and keep trying.
 function noConnection(){
-  $('#main').innerHTML=`<div style="text-align:center;margin-top:40px"><h2>Can't reach Vuoro</h2><p class="sub" style="margin:8px 0 18px">The connection is weak. You're still signed in, and Vuoro keeps trying.</p><button class="btn pri" onclick="this.disabled=true;this.textContent='Trying…';sync()">Try Again</button></div>`;
+  $('#main').innerHTML=`<div style="text-align:center;margin-top:40px"><h1 class="pt">Can't reach Vuoro</h1><p class="sub" style="margin:8px 0 18px">The connection is weak. You're still signed in, and Vuoro keeps trying.</p><button class="btn pri" onclick="this.disabled=true;this.textContent='Trying…';sync()">Try Again</button></div>`;
   setTimeout(()=>{if(!loaded)sync()},3000);
 }
 // Sends waiting changes, then gets the latest. Only one waits at a time, so a slow connection can't build up a queue.
@@ -514,8 +567,10 @@ addEventListener('offline',netState);
 addEventListener('online',()=>{netState();sync()});
 setInterval(()=>{if(document.visibilityState==='visible'&&(unsaved||!document.querySelector('.sheet')))sync()},15000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
-const nameOf=id=>(S.staff.find(s=>s.id===id)||(S.formerStaff||[]).find(s=>s.id===id))?.name||'Open';
-let weekOff=0,monthSel=null,hoursStaff=null,shopFilter='all',tick=null;
+// everybody who can have a shift: the workers and the owner
+const crew=()=>S.manager.id?[...S.staff,{id:S.manager.id,name:S.manager.name,role:POSITIONS[0],also:S.manager.also||[]}]:S.staff;
+const nameOf=id=>(crew().find(s=>s.id===id)||(S.formerStaff||[]).find(s=>s.id===id))?.name||'Open';
+let weekOff=0,calMonth=null,calDay=null,monthSel=null,hoursStaff=null,shopFilter='all',tick=null;
 
 /* ---------- calculations (no breaks: worked time = clock out − clock in) ---------- */
 function overlap(a,b,c,d){return Math.max(0,Math.min(b,d)-Math.max(a,c))}
@@ -552,10 +607,21 @@ const ICONS={
   team:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.8-3.3 3.4-5 6.5-5s5.7 1.7 6.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.7 14.6c2.2.3 3.9 1.8 4.6 4.4"/>'
 };
 const navIcon=k=>`<svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||''}</svg>`;
-function setTab(t){if(S.view==='staff')S.tab=t;else S.mgrTab=t;save();render()}
-function toast(msg){document.querySelectorAll('.toast').forEach(t=>t.remove());const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),2000)}
+function setTab(t){if(S.view==='staff')S.tab=t;else S.mgrTab=t;save();render();scrollTo(0,0)}
+function toast(msg){document.querySelectorAll('.toast').forEach(t=>t.remove());const el=document.createElement('div');el.className='toast';el.setAttribute('role','status');el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),Math.max(2800,msg.length*75))}
 function pendingCount(){return S.transfers.filter(t=>t.status==='pending'&&t.type!=='open').length+S.punches.filter(p=>p.status==='pending'||p.del_req).length}
 
+// open shifts as this worker sees them: 'free' can be claimed, the others say why not
+function openShifts(){
+  const today=ymd(new Date());
+  const l=[...S.shifts.filter(s=>!s.staffId&&s.date>=today).map(s=>({s,t:null})),
+    ...S.transfers.filter(t=>t.status==='pending'&&t.type==='open').map(t=>({t,s:S.shifts.find(x=>x.id===t.shiftId)})).filter(x=>x.s&&x.s.date>=today)];
+  return l.map(x=>{
+    const claim=S.transfers.find(c=>c.type==='claim'&&c.shiftId===x.s.id&&c.status==='pending');
+    return {...x,claim,state:x.t&&x.t.fromId===S.me?'mine':claim?(claim.toId===S.me?'claimed':'taken'):busyAt(S.me,x.s)?'busy':'free'};
+  }).sort((a,b)=>a.s.date+a.s.start<b.s.date+b.s.start?-1:1);
+}
+const openCount=()=>openShifts().filter(x=>x.state==='free').length;
 function render(){
   clearInterval(tick);
   const ses=S.session;
@@ -565,21 +631,30 @@ function render(){
   document.querySelector('.tabs').style.display='';
   const who=ses.role==='manager'?{name:S.manager.name,sub:S.manager.title||'Owner'}:{name:nameOf(S.me),sub:S.staff.find(p=>p.id===S.me).role};
   $('#acct').innerHTML=`<div class="acct-name">${esc(who.name)}<span>${esc(who.sub)}</span></div><button class="btn sec sm" onclick="signOut()">Sign Out</button>`;
-  const staffTabs=[['clock','Clock'],['schedule','Schedule'],['open','Open Shifts'],['hours','Hours & PDF']];
-  const mgrTabs=[['schedule','Schedule'],['pending','Pending'],['hours','Hours & PDF'],['team','Team']];
+  const staffTabs=[['clock','Clock'],['schedule','Schedule'],['open','Open Shifts'],['hours','Hours']];
+  const mgrTabs=[['schedule','Schedule'],['pending','Pending'],['hours','Hours'],['team','Team']];
   const tabs=S.view==='staff'?staffTabs:mgrTabs, cur=S.view==='staff'?S.tab:S.mgrTab;
   const today=ymd(new Date());
-  const openN=S.shifts.filter(s=>s.date>=today&&(!s.staffId||S.transfers.some(t=>t.shiftId===s.id&&t.status==='pending'&&t.type==='open'))).length;
+  const openN=openCount();
   $('#tabs').innerHTML=tabs.map(([k,l])=>{
     const n=k==='pending'?pendingCount():k==='open'?openN:0;
     return `<button class="${k===cur?'on':''}" ${k===cur?'aria-current="page"':''} onclick="setTab('${k}')">${navIcon(k)}<span>${l}</span>${n?`<span class="badge num" aria-label="${n} waiting">${n}</span>`:''}</button>`}).join('');
   $('#sideSub').textContent=S.view==='manager'?'Owner · both shops':'Shifts & hours';
   $('#sideFoot').innerHTML=`<div class="side-user"><b>${esc(who.name)}</b><span>${esc(who.sub)}</span></div><button class="btn sec sm" onclick="signOut()">Sign Out</button><a href="/guide.html">How to use Vuoro</a>`;
   $('#who').innerHTML=S.view==='manager'?`${SHOPS.map(s=>esc(s.short)).join(' & ')}`:'';
-  $('#who').style.display=S.view==='manager'?'':'none';
+  $('#who').style.display='none';
   const views={clock:vClock,schedule:vSchedule,open:vOpen,hours:vHours,pending:vPending,team:vTeam};
+  const oldGrid=$('.grid-wrap')?.scrollLeft;
   $('#main').innerHTML=(views[cur]||vSchedule)()+`<p class="foot"><a href="/guide.html" style="color:var(--mut)">How to use Vuoro</a></p>`;
   document.body.classList.toggle('wide',S.view==='manager'&&cur==='schedule'&&S.schedMode!=='list');
+  const wrap=$('.grid-wrap');
+  if(wrap){ // stay where the owner was; a newly opened week starts at today
+    const td=wrap.querySelector('th.today');
+    if(oldGrid!==undefined&&gridWeek===weekOff)wrap.scrollLeft=oldGrid;
+    else if(td)wrap.scrollLeft+=td.getBoundingClientRect().left-wrap.querySelector('th.nm').getBoundingClientRect().right;
+    gridWeek=weekOff;
+  }else gridWeek=null;
+  document.body.style.setProperty('--menu',document.querySelector('.tabs').offsetHeight+'px');
   if(cur==='clock')startTick();
 }
 /* ---------- sign in / out: PIN pad with Clock In, Clock Out and Open (like the shop register) ---------- */
@@ -589,6 +664,7 @@ let pinBuf='',pinLockUntil=0,pinMsg='',pinBad=false,lgBusy=false,lgResult=null,l
 const COUNTER_KEY='vuoro.counterShop';
 let counterShop=localStorage.getItem(COUNTER_KEY);if(!SHOPS.some(x=>x.id===counterShop))counterShop=SHOPS[0].id;
 const longDate=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const lgDay=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long'});
 function vLogin(){
   closeSheet();document.body.classList.remove('wide');document.body.classList.add('is-login');
   $('#acct').innerHTML='';$('#who').style.display='none';document.querySelector('.tabs').style.display='none';
@@ -596,17 +672,17 @@ function vLogin(){
   $('#main').innerHTML=`<div class="lg">
     <section class="lg-brand" aria-label="Vuoro">
       <img class="lg-logo" src="/logo.jpg" alt="Vuoro">
-      <div class="lg-clock" aria-hidden="true"><div class="lg-time num" id="lgTime">${hm(now)}</div><div class="lg-date" id="lgDate">${longDate(now)}</div></div>
-      <div class="lg-counter"><span class="lbl">This counter</span><div class="lg-seg" id="lgSeg" role="group" aria-label="Shop used for Clock In"></div></div>
+      <div class="lg-clock" aria-hidden="true"><div class="lg-time num" id="lgTime">${hm(now)}</div><div class="lg-date" id="lgDate">${lgDay(now)}</div></div>
+      <div class="lg-counter"><span class="lbl">Clock in at</span><div class="lg-seg" id="lgSeg" role="group" aria-label="Shop used for Clock In"></div></div>
     </section>
     <section class="lg-panel"><div class="lg-box" id="lgBox"></div></section>
   </div>`;
   paintCounter();renderBox();
   clearInterval(lgClock);
-  lgClock=setInterval(()=>{const t=$('#lgTime');if(!t||S.session)return clearInterval(lgClock);const n=new Date();t.textContent=hm(n);$('#lgDate').textContent=longDate(n)},5000);
+  lgClock=setInterval(()=>{const t=$('#lgTime');if(!t||S.session)return clearInterval(lgClock);const n=new Date();t.textContent=hm(n);$('#lgDate').textContent=lgDay(n)},5000);
 }
 function paintCounter(){
-  $('#lgSeg').innerHTML=SHOPS.map(x=>`<button class="${x.id===counterShop?'on':''}" aria-pressed="${x.id===counterShop}" onclick="setCounter('${x.id}')">${esc(x.name)}</button>`).join('');
+  $('#lgSeg').innerHTML=SHOPS.map(x=>`<button class="${x.id===counterShop?'on':''}" aria-pressed="${x.id===counterShop}" onclick="setCounter('${x.id}')">${esc(x.short)}</button>`).join('');
 }
 function setCounter(id){counterShop=id;localStorage.setItem(COUNTER_KEY,id);paintCounter()}
 function renderBox(){
@@ -621,7 +697,7 @@ function renderBox(){
   }
   const locked=Date.now()<pinLockUntil,dis=locked||lgBusy?'disabled':'';
   const msg=locked?(pinMsg||`Too many wrong codes. Wait ${Math.ceil((pinLockUntil-Date.now())/1000)} s.`):pinMsg;
-  box.innerHTML=`<h1>Enter PIN code</h1><p class="sub">Then tap Clock In, Clock Out or Open.</p>
+  box.innerHTML=`<h1>Enter your code</h1><p class="sub">Then tap Clock In, Clock Out or Open.</p>
     <div class="dots ${pinBad?'err':''}" id="dots" role="img" aria-label="${pinBuf.length} of 4 digits entered">${[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('')}</div>
     <div class="pinmsg ${pinBad||locked?'bad':''}" id="pinmsg" role="status" aria-live="polite">${esc(msg)}</div>
     <div class="pad">${['1','2','3','4','5','6','7','8','9','del','0',''].map(k=>k===''?'<span></span>':k==='del'?`<button class="fn" onclick="pinKey('del')" ${dis} aria-label="Delete last digit">✕ Delete</button>`:`<button onclick="pinKey('${k}')" ${dis}>${k}</button>`).join('')}</div>
@@ -677,7 +753,7 @@ async function lgAction(kind){
       showResult(true,`${first}, you're clocked in`,`${hm(new Date(r.in))} · ${shopOf(r.shop).name}`,'Have a good shift.');
     }else{
       const open=await call('GET',`/collections/punches/records?perPage=1&skipTotal=1&filter=${encodeURIComponent(`staffId = "${a.record.id}" && out = ""`)}`);
-      if(!open.items.length)return showResult(false,`${first}, you're not clocked in`,'Nothing to clock out.','Forgot to clock in? Tap Open, then Submit Missed Punch.');
+      if(!open.items.length)return showResult(false,`${first}, you're not clocked in`,'Nothing to clock out.','Forgot to clock in? Tap Open, then Add Missed Shift. Forgot to clock out? The shift ends itself at 01:00 and you can fix the time under Open.');
       const r=await call('PATCH',`/collections/punches/records/${open.items[0].id}`,{out:new Date().toISOString()});
       const mins=Math.max(0,Math.round((new Date(r.out)-new Date(r.in))/6e4));
       showResult(true,`${first}, you're clocked out`,`${hm(new Date(r.in))}–${hm(new Date(r.out))} · ${Math.floor(mins/60)} h ${pad(mins%60)} min`,`${shopOf(r.shop).name}. Thanks for today.`);
@@ -699,7 +775,7 @@ function signOut(){
   localSignOut();
 }
 function localSignOut(){
-  token='';localStorage.removeItem(TOKEN_KEY);S.session=null;pinBuf='';loaded=false;unsaved=false;netState();
+  token='';localStorage.removeItem(TOKEN_KEY);S.session=null;pinBuf='';calMonth=calDay=null;loaded=false;unsaved=false;netState();
   Object.assign(S,{staff:[],formerStaff:[],shifts:[],punches:[],transfers:[],active:{}});snap={shifts:{},punches:{},transfers:{}};
   render();
 }
@@ -707,25 +783,26 @@ function localSignOut(){
 /* ---------- manager: team & codes ---------- */
 function newPin(){let c;do{c=String(crypto.getRandomValues(new Uint16Array(1))[0]%10000).padStart(4,'0')}while(/^(\d)\1{3}$/.test(c)||c==='1234');return c}
 function vTeam(){
-  const codeTag=p=>p.hasPin?'<span class="tag ok">Code set</span>':'<span class="tag warn">No code</span>';
-  return `<div class="sched-head"><h2>Team</h2><button class="btn pri sm" onclick="workerSheet()">+ Add Worker</button></div>
-  <p class="sub">Each worker signs in with the 4-digit code you give them. There is no sign-up. Codes are stored scrambled, so set a new one if someone forgets theirs.</p>
-  <h3>Workers · ${S.staff.length}</h3>
-  <div class="list">${S.staff.map(p=>`<div class="item tap" onclick="workerSheet('${p.id}')"><div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.role)}</div></div>${codeTag(p)}</div>`).join('')}</div>
-  <h3>Owner</h3>
-  <div class="list"><div class="item tap" onclick="managerSheet()"><div class="grow"><div class="t">${esc(S.manager.name)}</div><div class="s">Owner</div></div>${codeTag(S.manager)}</div></div>`;
+  const codeTag=p=>p.hasPin?'':'<span class="tag warn">No code</span>';
+  return `<div class="sched-head"><h1 class="pt">Team</h1><button class="btn pri sm" onclick="workerSheet()">Add Worker</button></div>
+  <p class="sub">Everyone signs in with their own 4-digit code. If someone forgets it, set a new one.</p>
+  <h2 class="st">Workers · ${S.staff.length}</h2>
+  <div class="list">${S.staff.map(p=>`<div class="item tap" role="button" tabindex="0" onclick="workerSheet('${p.id}')"><div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.role)}${p.canRoster?' · Uploads the roster':''}</div></div>${codeTag(p)}</div>`).join('')}</div>
+  <h2 class="st">Owner</h2>
+  <div class="list"><div class="item tap" role="button" tabindex="0" onclick="managerSheet()"><div class="grow"><div class="t">${esc(S.manager.name)}</div><div class="s">Owner</div></div>${codeTag(S.manager)}</div></div>`;
 }
 function workerSheet(id){
   wkNewId=uid();
   const p=id?S.staff.find(x=>x.id===id):null;
   window._wk={role:p?p.role:POSITIONS[0]};
   sheet(`${head(p?'Edit Worker':'Add Worker')}
-    <label>Name</label><input id="wkName" value="${esc(p?.name||'')}" placeholder="e.g. Alex" autocomplete="off">
+    <label for="wkName">Name</label><input id="wkName" value="${esc(p?.name||'')}" placeholder="e.g. Alex" autocomplete="off">
     <label>Position</label><div class="chips">${POSITIONS.map(x=>`<button class="chip ${x===_wk.role?'on':''}" onclick="_wk.role='${x}';pick(this)">${x}</button>`).join('')}</div>
-    <label>${p?'New login code':'Login code'}</label>
+    <label for="wkPin">${p?'New login code':'Login code'}</label>
     <div style="display:flex;gap:8px"><input id="wkPin" class="code" inputmode="numeric" maxlength="4" pattern="[0-9]*" value="${p?'':newPin()}" placeholder="${p?(p.hasPin?'Keep current code':'Not set'):''}" autocomplete="off" style="font-size:20px;text-align:center"><button class="btn sec sm" style="flex:none" onclick="$('#wkPin').value=newPin()">New Code</button></div>
     <p class="sub" style="margin-top:6px">${p?'Leave empty to keep the current code. A new code signs them out.':'Give this code to the worker in person.'}</p>
-    <div class="stack" style="margin-top:16px"><button class="btn pri" id="wkSave" onclick="saveWorker('${id||''}')">${p?'Save':'Add Worker'}</button>${p?`<button class="btn sec" onclick="removeWorker('${id}')">Remove Worker</button>`:''}</div>`);
+    <label class="check"><input type="checkbox" id="wkRoster" ${p?.canRoster?'checked':''}><span>Can upload the monthly roster<small>Assigns shifts for the whole team from the PDF.</small></span></label>
+    <div class="stack" style="margin-top:16px"><button class="btn pri" id="wkSave" onclick="saveWorker('${id||''}')">${p?'Save':'Add Worker'}</button>${p?`<button class="btn sec bad" onclick="removeWorker('${id}')">Remove Worker</button>`:''}</div>`);
 }
 function codeShown(name,pin){
   sheet(`${head('Login Code')}<p style="margin-top:8px">Give this code to <b>${esc(name)}</b> in person.</p>
@@ -736,15 +813,15 @@ function codeShown(name,pin){
 let wkNewId='';
 async function saveWorker(id){
   const name=$('#wkName').value.trim(),pin=$('#wkPin').value.trim();
-  if(!name)return toast('Enter a name');
-  if(pin&&!/^\d{4}$/.test(pin))return toast('Code must be 4 digits');
-  if(!id&&!pin)return toast('Set a login code');
-  const body={name,role:_wk.role};if(pin)body.pin=pin;
+  if(!name)return oops('Enter a name');
+  if(pin&&!/^\d{4}$/.test(pin))return oops('The code must be 4 digits.');
+  if(!id&&!pin)return oops('Set a login code');
+  const body={name,role:_wk.role,can_roster:$('#wkRoster').checked};if(pin)body.pin=pin;
   $('#wkSave').disabled=true;
   try{
     if(id)await api('PATCH',`/collections/users/records/${id}`,body);
     else await api('POST','/collections/users/records',{id:wkNewId,...body,kind:'worker',active:true});
-  }catch(e){$('#wkSave').disabled=false;return toast(e.message)}
+  }catch(e){$('#wkSave').disabled=false;return oops(e.status?e.message:NO_SIGNAL)}
   await loadAll().catch(()=>{});
   if(pin)codeShown(name,pin);else{closeSheet();render();toast('Saved')}
 }
@@ -759,15 +836,15 @@ async function removeWorker(id){
 }
 function managerSheet(){
   sheet(`${head('Owner')}
-    <label>Name</label><input id="mgName" value="${esc(S.manager.name)}">
-    <label>New login code</label>
+    <label for="mgName">Name</label><input id="mgName" value="${esc(S.manager.name)}">
+    <label for="mgPin">New login code</label>
     <div style="display:flex;gap:8px"><input id="mgPin" class="code" inputmode="numeric" maxlength="4" value="" placeholder="Keep current code" autocomplete="off" style="font-size:20px;text-align:center"><button class="btn sec sm" style="flex:none" onclick="$('#mgPin').value=newPin()">New Code</button></div>
     <p class="sub" style="margin-top:6px">A new code signs you out on every phone. Sign in again with the new code.</p>
     <div style="margin-top:16px"><button class="btn pri" onclick="saveManager()">Save</button></div>`);
 }
 async function saveManager(){
   const name=$('#mgName').value.trim()||'Owner',pin=$('#mgPin').value.trim();
-  if(pin&&!/^\d{4}$/.test(pin))return toast('Code must be 4 digits');
+  if(pin&&!/^\d{4}$/.test(pin))return oops('The code must be 4 digits.');
   const body={name};if(pin)body.pin=pin;
   try{await api('PATCH',`/collections/users/records/${S.manager.id}`,body)}catch(e){return toast(e.message)}
   if(pin){closeSheet();localSignOut();toast('Code changed. Sign in with the new code.')}
@@ -778,19 +855,26 @@ async function saveManager(){
 function activeP(){const id=S.active[S.me];return id&&S.punches.find(p=>p.id===id)}
 let clockShop=null,clockBusy=false,clockErr='';
 const NO_SIGNAL="Your phone couldn't reach Vuoro. Check your connection and try again.";
+// "Today · starts in 1 h 40 min", "Tomorrow", "Friday 8 January"
+function nextIn(s){
+  const now=new Date(),start=at(s.date,s.start),m=Math.round((start-now)/6e4);
+  if(s.date===ymd(now))return m>0?`Today · starts in ${lasts(m)}`:`Today · started at ${s.start}`;
+  return s.date===ymd(addDays(now,1))?'Tomorrow':fullDate(s.date);
+}
 function vClock(){
   const me=S.staff.find(s=>s.id===S.me),p=activeP(),today=ymd(new Date());
   const mine=S.shifts.filter(s=>s.staffId===S.me&&s.date>=today).sort((a,b)=>(a.date+a.start)<(b.date+b.start)?-1:1);
-  const next=mine[0],todays=mine.find(s=>s.date===today);
+  const next=mine.find(s=>at(s.date,s.start).getTime()+shiftMins(s)*6e4>Date.now()),todays=mine.find(s=>s.date===today);
   if(!clockShop||!SHOPS.some(s=>s.id===clockShop))clockShop=todays?todays.shop:SHOPS[0].id;
   const recent=S.punches.filter(x=>x.staffId===S.me&&x.out).sort((a,b)=>a.in<b.in?1:-1).slice(0,4);
   const shopName=shopOf(clockShop).short;
   const offShopHint=todays&&todays.shop!==clockShop?` Your shift today is at <b>${esc(shopOf(todays.shop).short)}</b>.`:'';
   return `<div class="clock-grid"><div class="clock-main">
   <div class="card status">
-    <span class="pill ${p?'on':''}"><span class="dot"></span>${p?'On Shift':'Off Duty'}</span>
-    <div class="timer num" id="timer" aria-live="off">${p?'':'00:00:00'}</div>
-    <div class="sub">${p?`At ${esc(shopOf(p.shop).name)} since ${hm(new Date(p.in))}`:`Hi ${esc(me.name.split(' ')[0])}. ${todays?`Today ${span(todays)}, ${esc(todays.position)} · ${esc(shopOf(todays.shop).short)}`:next?`Next shift ${fmtDate(next.date)} ${span(next)} · ${esc(shopOf(next.shop).short)}`:'No upcoming shifts.'}`}</div>
+    <div class="hello"><h1 class="pt">Hi ${esc(me.name.split(' ')[0])}</h1><span class="pill ${p?'on':''}"><span class="dot"></span>${p?'On Shift':'Off Duty'}</span></div>
+    ${p?`<div class="timer" id="timer" role="timer" aria-live="off"></div><div class="sub">At ${esc(shopOf(p.shop).name)} since ${hm(new Date(p.in))}</div>`
+      :next?`<div class="next"><span id="nextIn">${nextIn(next)}</span><b>${span(next)}</b><span>${esc(next.position)} · ${esc(shopOf(next.shop).name)}</span></div>`
+      :`<div class="next"><span>Next shift</span><b style="font-size:22px">Nothing planned</b></div>`}
     ${p?'':`<label>Shop</label><div class="chips" role="group" aria-label="Shop">${SHOPS.map(s=>`<button class="chip ${s.id===clockShop?'on':''}" aria-pressed="${s.id===clockShop}" onclick="clockShop='${s.id}';clockErr='';render()">${esc(s.name)}</button>`).join('')}</div>${offShopHint?`<p class="hint">${offShopHint}</p>`:''}`}
     <div style="margin-top:18px">
       ${!p?`<button class="btn pri" onclick="clockIn()" ${clockBusy?'disabled':''}>${clockBusy?'Clocking in…':`Clock In at ${esc(shopName)}`}</button>`
@@ -798,13 +882,14 @@ function vClock(){
     </div>
     ${clockErr?`<div class="alert" role="alert">${esc(clockErr)}</div>`:''}
   </div>
-  <div class="row2"><button class="btn sec sm" style="width:100%" onclick="missedSheet()">Submit Missed Punch</button><button class="btn sec sm" style="width:100%" onclick="setTab('hours')">My Hours</button></div>
-  </div><div class="clock-side"><h3>Recent shifts</h3>
-  <div class="list">${recent.length?recent.map(x=>{const c=calc(x);return `<div class="item tap" onclick="missedSheet('${x.id}')"><div class="grow"><div class="t num">${fmtDate(x.date)} · ${hm(new Date(x.in))}–${hm(new Date(x.out))}</div><div class="s">${esc(shopOf(x.shop).short)}${x.note?' · '+esc(x.note):''}</div></div>${x.del_req?'<span class="tag warn">Delete asked</span>':x.status==='pending'?'<span class="tag warn">Pending</span>':''}<span class="num t">${hrs(c.net)} h</span></div>`}).join(''):'<div class="item s">Your finished shifts will show here.</div>'}</div>
-  <div style="text-align:right;margin-top:6px"><button class="link" onclick="setTab('hours')">All shifts →</button></div></div></div>`;
+  <div style="margin-top:12px"><button class="btn sec" onclick="missedSheet()">Add Missed Shift</button></div>
+  </div><div class="clock-side"><h2 class="st">Recent shifts</h2>
+  <div class="list">${recent.length?recent.map(x=>{const c=calc(x);return `<div class="item tap" role="button" tabindex="0" onclick="missedSheet('${x.id}')"><div class="grow"><div class="t num">${fmtDate(x.date)} · ${hm(new Date(x.in))}–${hm(new Date(x.out))}</div><div class="s">${esc(shopOf(x.shop).short)}${x.note?' · '+esc(x.note):''}</div></div>${x.del_req?'<span class="tag warn">Delete asked</span>':x.status==='pending'?'<span class="tag warn">Pending</span>':`<span class="num t">${hrs(c.net)} h</span>`}</div>`}).join(''):'<div class="item s">Your finished shifts will show here.</div>'}</div>
+  <div style="text-align:right;margin-top:6px"><button class="link" onclick="setTab('hours')">See all</button></div></div></div>`;
 }
 function startTick(){
-  const upd=()=>{const p=activeP(),el=$('#timer');if(p&&el)el.textContent=dur(Date.now()-new Date(p.in))};
+  const upd=()=>{const p=activeP(),el=$('#timer');if(p&&el)el.innerHTML=[...dur(Date.now()-new Date(p.in))].map(c=>`<i${c===':'?' class="c"':''}>${c}</i>`).join('');
+    const n=$('#nextIn');if(n){const s=S.shifts.filter(s=>s.staffId===S.me&&at(s.date,s.start).getTime()+shiftMins(s)*6e4>Date.now()).sort((a,b)=>a.date+a.start<b.date+b.start?-1:1)[0];if(s)n.textContent=nextIn(s)}};
   upd();tick=setInterval(upd,1000);
 }
 function keepPunch(r){
@@ -859,32 +944,67 @@ async function doClockOut(){
 }
 
 /* ---------- sheets ---------- */
-function sheet(html){$('#layer').innerHTML=`<div class="sheet-bg" onclick="if(event.target===this)closeSheet()"><div class="sheet">${html}</div></div>`}
-function closeSheet(){$('#layer').innerHTML=''}
-function head(t){return `<h4>${t}<button class="x" onclick="closeSheet()" aria-label="Close">×</button></h4>`}
+let sheetFrom=null;
+const behind=on=>document.querySelectorAll('.top,main,.tabs').forEach(e=>e.inert=on);
+function sheet(html){
+  const again=!!$('.sheet'),from=document.activeElement;
+  $('#layer').innerHTML=`<div class="sheet-bg" onclick="if(event.target===this)closeSheet()"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1">${html}</div></div>`;
+  if(again)return;
+  sheetFrom=from;behind(true);$('.sheet').focus({preventScroll:true});
+  // one extra step in the phone's history, so Back closes the window instead of leaving Vuoro
+  if(!history.state?.window)history.pushState({window:1},'');
+}
+function closeSheet(){
+  if(!$('.sheet'))return;
+  $('#layer').innerHTML='';behind(false);
+  if(sheetFrom?.isConnected)sheetFrom.focus({preventScroll:true});sheetFrom=null;
+}
+addEventListener('popstate',()=>{
+  if($('.sheet'))return closeSheet();
+  const home=S.view==='manager'?'schedule':'clock';
+  if(S.session&&(S.view==='manager'?S.mgrTab:S.tab)!==home)setTab(home);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('.sheet')){e.preventDefault();return closeSheet()}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=button]')){e.preventDefault();e.target.click()}
+});
+// A problem with a form is shown in the form and stays there; elsewhere it is a short message.
+function oops(msg){
+  const box=$('.sheet');if(!box)return toast(msg);
+  box.querySelectorAll('.alert.oops').forEach(x=>x.remove());
+  const el=document.createElement('div');el.className='alert oops';el.setAttribute('role','alert');el.textContent=msg;
+  const btn=[...box.querySelectorAll('.btn.pri')].pop();(btn.closest('.stack')||btn).before(el);el.scrollIntoView({block:'nearest'});
+}
+function head(t){return `<h2 class="sh-t"><span id="shT">${t}</span><button class="x" onclick="closeSheet()" aria-label="Close"></button></h2>`}
 function pick(el){el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on')}
 
+const dateField=(id,v)=>`<label for="${id}">Date<span id="${id}N">${v?` · ${fullDate(v)}`:''}</span></label><input type="date" id="${id}" value="${v}" oninput="$('#${id}N').textContent=this.value?' · '+fullDate(this.value):''">`;
+// the latest planned shift of the last two weeks that is over and has no clock-in: most likely the one that was missed
+function missedPlan(){
+  const now=new Date(),from=ymd(addDays(now,-14));
+  return S.shifts.filter(s=>s.staffId===S.me&&s.date>=from&&new Date(at(s.date,s.start).getTime()+shiftMins(s)*6e4)<now&&!S.punches.some(p=>p.staffId===S.me&&p.date===s.date)).sort((a,b)=>a.date<b.date?1:-1)[0];
+}
 function missedSheet(id){
-  const p=id&&S.punches.find(x=>x.id===id);
-  const d=p?p.date:ymd(addDays(new Date(),-1));
-  window._mp={shop:p?p.shop:SHOPS[0].id};
-  sheet(`${head(p?'Edit Punch':'Submit Missed Punch')}
-    <p class="sub" style="margin-top:4px">Sent to the manager for approval before it counts toward your hours.</p>
-    <label>Shop</label><div class="chips">${SHOPS.map(s=>`<button class="chip ${s.id===_mp.shop?'on':''}" onclick="_mp.shop='${s.id}';pick(this)">${esc(s.name)}</button>`).join('')}</div>
-    <label>Date</label><input type="date" id="mDate" value="${d}">
-    <div class="row2" style="margin-top:0"><div><label>Clock In</label><input type="time" id="mIn" value="${p?hm(new Date(p.in)):'16:30'}"></div><div><label>Clock Out</label><input type="time" id="mOut" value="${p?hm(new Date(p.out)):'22:30'}"></div></div>
-    <label>Note</label><input id="mNote" value="${esc(p?.note||'')}" placeholder="Why was the punch missed?">
-    <div style="margin-top:16px"><button class="btn pri" onclick="submitMissed('${id||''}')">Send for Approval</button></div>
+  const p=id&&S.punches.find(x=>x.id===id),plan=p?null:missedPlan(),boss=esc(S.manager.name);
+  window._mp={shop:p?p.shop:plan?plan.shop:SHOPS[0].id};
+  sheet(`${head(p?'Fix Shift':'Add Missed Shift')}
+    <p class="sub" style="margin-top:4px">${p?`Change what is wrong. ${boss} approves it.`:`For when you forgot to clock in or out. ${boss} approves it before it counts.`}</p>
+    ${plan?`<div class="tip">Filled in from your schedule. Change the times to what you really worked.</div>`:''}
+    <label>Shop</label><div class="chips" role="group" aria-label="Shop">${SHOPS.map(s=>`<button class="chip ${s.id===_mp.shop?'on':''}" onclick="_mp.shop='${s.id}';pick(this)">${esc(s.name)}</button>`).join('')}</div>
+    ${dateField('mDate',p?p.date:plan?plan.date:ymd(new Date()))}
+    <div class="row2" style="margin-top:0"><div><label for="mIn">Started</label><input type="time" id="mIn" value="${p?hm(new Date(p.in)):plan?plan.start:''}"></div><div><label for="mOut">Finished</label><input type="time" id="mOut" value="${p?hm(new Date(p.out)):plan?plan.end:''}"></div></div>
+    <label for="mNote">Note</label><input id="mNote" maxlength="500" value="${esc(p?.note||'')}" placeholder="${p?'What was wrong?':'e.g. My phone was out of battery'}">
+    <div style="margin-top:16px"><button class="btn pri" onclick="submitMissed('${id||''}')">Send to ${boss}</button></div>
     ${p?deleteArea(p):''}`);
 }
 // Deleting a clock-in: straight away for an accidental punch (under 5 min) or your own unapproved missed
 // punch; any other approved shift needs the owner's OK (the server enforces the same rules).
 const canDeleteNow=p=>(p.missed&&p.status==='pending')||(p.status==='ok'&&p.out&&new Date(p.out)-new Date(p.in)<5*60000);
 function deleteArea(p){
-  if(canDeleteNow(p))return `<div class="stack" style="margin-top:10px"><button class="btn sec" style="color:#B91C1C" id="delBtn" onclick="deletePunchNow('${p.id}')">Delete Shift</button></div>
+  if(canDeleteNow(p))return `<div class="stack" style="margin-top:10px"><button class="btn sec bad" id="delBtn" onclick="deletePunchNow('${p.id}')">Delete Shift</button></div>
     <p class="sub" style="margin-top:6px">${p.missed&&p.status==='pending'?'Withdraws your request.':'Shorter than 5 minutes, so you can delete it yourself.'}</p>`;
   if(p.del_req)return `<p class="sub" style="margin-top:12px">You asked to delete this shift. Waiting for the owner.</p>`;
-  if(p.status==='ok')return `<div class="stack" style="margin-top:10px"><button class="btn sec" style="color:#B91C1C" id="delBtn" onclick="askDelete('${p.id}')">Ask to Delete</button></div>
+  if(p.status==='ok')return `<div class="stack" style="margin-top:10px"><button class="btn sec bad" id="delBtn" onclick="askDelete('${p.id}')">Ask to Delete</button></div>
     <p class="sub" style="margin-top:6px">The owner approves it. The hours keep counting until then.</p>`;
   return `<p class="sub" style="margin-top:12px">This change is waiting for the owner's approval.</p>`;
 }
@@ -907,21 +1027,21 @@ function ownerPunchSheet(id,staffId){
   const p=id?S.punches.find(x=>x.id===id):null,sid=p?p.staffId:staffId,who=nameOf(sid),running=p&&!p.out;
   window._op={shop:p?p.shop:SHOPS[0].id};
   const d=p?p.date:ymd(new Date()),inT=p?hm(new Date(p.in)):'16:00',outT=p&&p.out?hm(new Date(p.out)):running?hm(new Date()):'22:00';
-  const info=!p?'':p.del_req?`${who} asked to delete this shift.`:running?`${who} is still clocked in. Set the clock-out time to end the shift.`:p.status==='pending'?(p.missed?`${who} sent this as a missed punch.`:`${who} asked to change this shift.`):'';
+  const info=!p?'':p.del_req?`${who} asked to delete this shift.`:running?`${who} is still clocked in. Set the clock-out time to end the shift.`:p.status==='pending'?(p.missed?`${who} forgot to clock in or out and sent these times.`:`${who} asked to change this shift.`):'';
   sheet(`${head(p?`Edit Shift · ${esc(who)}`:`Add Hours · ${esc(who)}`)}
     ${info?`<div class="alert" style="background:#FFFBEB;border-color:#FDE68A;color:#92400E">${esc(info)}${p&&(p.status==='pending'||p.del_req)?' Saving here approves your version.':''}</div>`:''}
     <label>Shop</label><div class="chips">${SHOPS.map(x=>`<button class="chip ${x.id===_op.shop?'on':''}" onclick="_op.shop='${x.id}';pick(this)">${esc(x.name)}</button>`).join('')}</div>
-    <label>Date</label><input type="date" id="opDate" value="${d}">
-    <div class="row2" style="margin-top:0"><div><label>Clock In</label><input type="time" id="opIn" value="${inT}"></div><div><label>Clock Out</label><input type="time" id="opOut" value="${outT}"></div></div>
-    <label>Note</label><input id="opNote" maxlength="500" value="${esc(p?.note||'')}" placeholder="e.g. Corrected: forgot to clock out">
+    ${dateField('opDate',d)}
+    <div class="row2" style="margin-top:0"><div><label for="opIn">Clock In</label><input type="time" id="opIn" value="${inT}"></div><div><label for="opOut">Clock Out</label><input type="time" id="opOut" value="${outT}"></div></div>
+    <label for="opNote">Note</label><input id="opNote" maxlength="500" value="${esc(p?.note||'')}" placeholder="e.g. Corrected: forgot to clock out">
     <div id="opErr"></div>
-    <div class="stack" style="margin-top:16px"><button class="btn pri" id="opSave" onclick="ownerSavePunch('${id||''}','${sid}')">${p?'Save':'Add Hours'}</button>${p?`<button class="btn sec" style="color:#B91C1C" id="opDel" onclick="ownerDeletePunch('${id}')">Delete Shift</button>`:''}</div>
+    <div class="stack" style="margin-top:16px"><button class="btn pri" id="opSave" onclick="ownerSavePunch('${id||''}','${sid}')">${p?'Save':'Add Hours'}</button>${p?`<button class="btn sec bad" id="opDel" onclick="ownerDeletePunch('${id}')">Delete Shift</button>`:''}</div>
     <p class="sub" style="margin-top:8px">Counts straight away. ${esc(who)} sees it in their hours.</p>`);
 }
 function resetActive(){S.active={};S.punches.forEach(p=>{if(!p.out)S.active[p.staffId]=p.id})}
 async function ownerSavePunch(id,sid){
   const d=$('#opDate').value,i=$('#opIn').value,o=$('#opOut').value,who=nameOf(sid);
-  if(!d||!i||!o)return toast('Fill in the date and both times');
+  if(!d||!i||!o)return oops('Fill in the date and both times');
   const inn=at(d,i),out=at(d,o);if(out<=inn)out.setDate(out.getDate()+1);
   if(out-inn>16*36e5&&!confirm(`This shift is ${hrs((out-inn)/6e4)} hours long. Save anyway?`))return;
   const clash=S.punches.some(x=>x.id!==id&&x.staffId===sid&&x.out&&new Date(x.in)<out&&inn<new Date(x.out));
@@ -943,36 +1063,94 @@ async function ownerDeletePunch(id){
 }
 function submitMissed(id){
   const d=$('#mDate').value,i=$('#mIn').value,o=$('#mOut').value;
-  if(!d||!i||!o)return toast('Fill in date and times');
+  if(!d||!i||!o)return oops('Fill in the date and both times.');
   const inn=at(d,i),out=at(d,o);if(out<=inn)out.setDate(out.getDate()+1);
+  const cut=new Date(inn);cut.setHours(1,0,0,0);if(cut<=inn)cut.setDate(cut.getDate()+1);
+  if(out>cut)return oops("A shift can't end after 01:00. Ask the owner if you worked later.");
   const rec={staffId:S.me,shop:_mp.shop,date:d,in:inn.toISOString(),out:out.toISOString(),note:$('#mNote').value.trim(),status:'pending'};
   if(id){const p=S.punches.find(x=>x.id===id);if(!p.prev)p.prev={shop:p.shop,date:p.date,in:p.in,out:p.out,note:p.note};Object.assign(p,rec,{missed:false,edit:true})}
   else S.punches.push({id:uid(),...rec,missed:true});
-  save();closeSheet();render();toast('Sent to manager');
+  save();closeSheet();render();toast(`Sent to ${S.manager.name} for approval`);
 }
 
 /* ---------- schedule ---------- */
 function vSchedule(){
-  const mgr=S.view==='manager',start=addDays(monday(new Date()),weekOff*7),end=addDays(start,6),today=ymd(new Date());
+  if(S.view!=='manager')return mySchedule();
+  const start=addDays(monday(new Date()),weekOff*7),end=addDays(start,6),today=ymd(new Date());
   const rel=weekOff===0?'This week':weekOff===1?'Next week':weekOff===-1?'Last week':'';
   const seg=(items,cur,fn)=>`<div class="mode">${items.map(([k,l])=>`<button class="${k===cur?'on':''}" onclick="${fn}('${k}')">${l}</button>`).join('')}</div>`;
-  let html=`<div class="sched-head"><h2>${mgr?'Team Schedule':'My Schedule'}</h2>${mgr?seg([['grid','Calendar'],['list','List']],S.schedMode==='list'?'list':'grid','setMode'):''}</div>
+  let html=`<div class="sched-head"><h1 class="pt">Team Schedule</h1>${seg([['grid','Calendar'],['list','List']],S.schedMode==='list'?'list':'grid','setMode')}</div>
   <div class="toolbar">
     <div class="wk"><button class="ic sm" onclick="weekOff--;render()" aria-label="Previous week">‹</button><div class="wk-lbl num"><b>Week ${weekNo(start)}</b><span>${start.getDate()}.${start.getMonth()+1}. – ${end.getDate()}.${end.getMonth()+1}.${rel?' · '+rel:''}</span></div><button class="ic sm" onclick="weekOff++;render()" aria-label="Next week">›</button>${weekOff?`<button class="link" onclick="weekOff=0;render()">Today</button>`:''}</div>
-    ${mgr?seg([['all','All shops'],...SHOPS.map(s=>[s.id,s.short])],shopFilter,'setShop'):''}
-  </div>`;
-  if(mgr&&S.schedMode!=='list'){html+=gridView(start,today);html+=`<button class="btn pri fab" style="width:auto;padding:0 20px" onclick="assignSheet()">+ Assign Shift</button>`;return html}
-  html+=`<div class="list">`;
-  for(let i=0;i<7;i++){
-    const d=addDays(start,i),ds=ymd(d);
-    const list=S.shifts.filter(s=>s.date===ds&&(mgr?(shopFilter==='all'||s.shop===shopFilter):s.staffId===S.me)).sort((a,b)=>(a.shop+a.start)<(b.shop+b.start)?-1:1);
-    html+=`<div class="day ${ds===today?'today':''}"><div class="d">${DOW[d.getDay()]}<b class="num">${d.getDate()}</b></div><div>${list.length?list.map(s=>shiftLine(s,mgr,ds>=today)).join(''):'<div class="empty">Off</div>'}</div></div>`;
+    ${seg([['all','All shops'],...SHOPS.map(s=>[s.id,s.short])],shopFilter,'setShop')}
+  </div>
+  <div class="acts"><button class="btn pri sm" onclick="assignSheet()">Assign Shift</button>${rosterBtn()}</div>`;
+  if(S.schedMode!=='list')html+=gridView(start,today);
+  else{
+    html+=`<div class="list">`;
+    for(let i=0;i<7;i++){
+      const d=addDays(start,i),ds=ymd(d);
+      const list=S.shifts.filter(s=>s.date===ds&&(shopFilter==='all'||s.shop===shopFilter)).sort((a,b)=>(a.shop+a.start)<(b.shop+b.start)?-1:1);
+      html+=`<div class="day ${ds===today?'today':''}"><div class="d">${DOW[d.getDay()]}<b class="num">${d.getDate()}</b></div><div>${list.length?list.map(s=>shiftLine(s,ds>=today)).join(''):'<div class="empty">Nobody yet</div>'}</div></div>`;
+    }
+    html+='</div>';
   }
-  html+='</div>';
-  if(mgr)html+=`<button class="btn pri fab" style="width:auto;padding:0 20px" onclick="assignSheet()">+ Assign Shift</button>`;
-  else html+=`<p class="sub" style="margin-top:10px">Tap an upcoming shift to transfer it.</p>`;
   return html;
 }
+
+/* ---------- a worker's own schedule: the month at a glance, a list, and one shift in detail ---------- */
+const shiftMins=s=>{const a=at(s.date,s.start);let b=at(s.date,s.end);if(b<=a)b=addDays(b,1);return (b-a)/6e4};
+const lasts=m=>[m>=60&&`${Math.floor(m/60)} h`,(m%60||!m)&&`${m%60} min`].filter(Boolean).join(' ');
+const short=m=>`${+(m/60).toFixed(2)} h`;
+const fullDate=(ds,year)=>parseD(ds).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(year?{year:'numeric'}:{})});
+const myTransfer=id=>S.transfers.find(t=>t.shiftId===id&&t.status==='pending'&&t.fromId===S.me&&t.type!=='claim');
+function mySchedule(){
+  const today=ymd(new Date()),thisMonth=today.slice(0,7);
+  const all=S.shifts.filter(s=>s.staffId===S.me).sort((a,b)=>a.date+a.start<b.date+b.start?-1:1);
+  const ahead=all.filter(s=>s.date>=today);
+  // at the end of a month with nothing left in it, start from the month of the next shift
+  if(!calMonth)calMonth=ahead.length&&!ahead.some(s=>s.date.startsWith(thisMonth))?ahead[0].date.slice(0,7):thisMonth;
+  const month=all.filter(s=>s.date.startsWith(calMonth));
+  if(!calDay||!calDay.startsWith(calMonth))calDay=(month.find(s=>s.date>=today)||month[month.length-1])?.date||(calMonth===thisMonth?today:null);
+  const list=S.myMode==='list',oldest=ymd(addDays(new Date(),-90)).slice(0,7),n=openCount();
+  return `<div class="sched-head"><h1 class="pt">My Schedule</h1><div class="mode" role="group" aria-label="View"><button class="${list?'':'on'}" aria-pressed="${!list}" onclick="setMyMode('cal')">Calendar</button><button class="${list?'on':''}" aria-pressed="${list}" onclick="setMyMode('list')">List</button></div></div>
+  <div class="tiles">
+    <button onclick="calMonth=calDay=null;setMyMode('list')"><b class="num">${ahead.length}</b><span>Upcoming</span></button>
+    <button onclick="setTab('open')"><b class="num">${n}</b><span>Open shifts</span></button>
+    <div><b class="num">${short(month.reduce((a,s)=>a+shiftMins(s),0))}</b><span>Planned in ${parseD(calMonth+'-01').toLocaleDateString('en-GB',{month:'short'})}</span></div>
+  </div>
+  <div class="mnav"><button class="ic" onclick="goMonth(-1)" aria-label="Previous month" ${calMonth<=oldest?'disabled':''}>‹</button><div><b aria-live="polite">${monthName(calMonth)}</b>${calMonth===thisMonth?'':`<button class="link" onclick="calMonth='${thisMonth}';calDay='${today}';render()">Today</button>`}</div><button class="ic" onclick="goMonth(1)" aria-label="Next month">›</button></div>
+  ${list?myList(month,today):`<div class="mcal"><div>${myCalendar(month,today)}</div><div class="mday">${myDay(month,today)}</div></div>`}${canRoster()?`<div class="mroster">${rosterBtn()}</div>`:''}`;
+}
+function myCalendar(month,today){
+  const first=parseD(calMonth+'-01'),last=new Date(first.getFullYear(),first.getMonth()+1,0);
+  let h=`<div class="cal"><span></span>${[1,2,3,4,5,6,0].map(i=>`<span class="dh" aria-hidden="true">${DOW[i]}</span>`).join('')}`;
+  for(let w=monday(first);w<=last;w=addDays(w,7)){
+    h+=`<span class="wn num" title="Week ${weekNo(w)}">${weekNo(w)}</span>`;
+    for(let i=0;i<7;i++){
+      const d=addDays(w,i),ds=ymd(d);
+      if(d<first||d>last){h+='<span></span>';continue}
+      const L=month.filter(s=>s.date===ds),wait=L.some(s=>myTransfer(s.id));
+      h+=`<button id="d${ds}" class="cd num ${L.length?'on':''} ${ds<today?'past':''} ${ds===today?'today':''} ${ds===calDay?'sel':''}" aria-pressed="${ds===calDay}" aria-label="${fullDate(ds)}${ds===today?', today':''}: ${L.length?L.map(s=>`${s.start} to ${endLabel(s.end)}, ${esc(shopOf(s.shop).short)}`).join(' and '):'off'}${wait?', transfer pending':''}" onclick="pickDay('${ds}')"><b>${d.getDate()}</b>${L.length?`<span>${L[0].start}${L.length>1?'+':''}</span>`:''}${wait?'<i></i>':''}</button>`;
+    }
+  }
+  return h+'</div>';
+}
+const shiftCard=(s,today,date)=>{
+  const t=myTransfer(s.id);
+  return `<button class="sc ${s.date<today?'past':''}" onclick="shiftSheet('${s.id}')">${date?`<span class="sc-d">${DOW[parseD(s.date).getDay()]}<b class="num">${parseD(s.date).getDate()}</b></span>`:''}<span class="sc-m"><b class="num">${span(s)}</b><span>${esc(s.position)} · ${esc(date?shopOf(s.shop).short:shopOf(s.shop).name)}</span></span>${t?`<span class="tag warn">${t.type==='open'?'Posted':'Pending'}</span>`:`<span class="sub num">${short(shiftMins(s))}</span>`}<span class="chev" aria-hidden="true"></span></button>`};
+function myDay(month,today){
+  if(!calDay)return `<p class="sub" style="margin-top:18px">No shifts in ${monthName(calMonth)} yet.</p>`;
+  const L=month.filter(s=>s.date===calDay);
+  return `<h2 class="st dayname">${fullDate(calDay)}${calDay===today?' · Today':''}</h2>${L.length?L.map(s=>shiftCard(s,today)).join(''):`<p class="sub">You're off.</p>`}`;
+}
+function myList(month,today){
+  if(!month.length)return `<p class="sub">No shifts in ${monthName(calMonth)} yet.</p>`;
+  return `<div class="slist">${month.map(s=>shiftCard(s,today,true)).join('')}</div><p class="hint num">${plural(month.length,'shift')} in ${monthName(calMonth)}</p>`;
+}
+function pickDay(ds){calDay=ds;render();document.getElementById('d'+ds)?.focus({preventScroll:true})}
+function goMonth(n){const d=parseD(calMonth+'-01');calMonth=ymd(new Date(d.getFullYear(),d.getMonth()+n,1)).slice(0,7);calDay=null;render()}
+function setMyMode(m){S.myMode=m;save();render()}
 function gridView(start,today){
   const days=[...Array(7)].map((_,i)=>{const d=addDays(start,i);return {d,ds:ymd(d)}});
   const inShop=s=>shopFilter==='all'||s.shop===shopFilter;
@@ -981,7 +1159,8 @@ function gridView(start,today){
     const tr=S.transfers.find(t=>t.shiftId===s.id&&t.status==='pending');
     const cls=!s.staffId?'open':s.shop+(tr?' pend':'');
     return `<button class="blk num ${cls}" onclick="event.stopPropagation();assignSheet('${s.id}')"><b>${span(s)}</b><span>${esc(shopOf(s.shop).short)}${s.staffId?'':' · '+esc(s.position)}${tr?' · '+(tr.type==='claim'?'claim':tr.type==='open'?'posted':'transfer'):''}</span></button>`};
-  const rows=[...S.staff.map(p=>({id:p.id,name:p.name,role:p.role})),{id:null,name:'Open shifts',role:'Not assigned'}];
+  const boss=S.shifts.some(s=>s.staffId===S.manager.id&&inShop(s)&&s.date>=days[0].ds&&s.date<=days[6].ds);
+  const rows=[...S.staff.map(p=>({id:p.id,name:p.name,role:p.role})),...(boss?[{id:S.manager.id,name:S.manager.name,role:'Owner'}]:[]),{id:null,name:'Open shifts',role:'Not assigned'}];
   let h=`<div class="grid-wrap"><table class="grid"><thead><tr><th class="nm">Staff</th>${days.map(({d,ds})=>`<th class="num ${ds===today?'today':''}">${DOW[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.</th>`).join('')}</tr></thead><tbody>`;
   rows.forEach(r=>{
     const week=S.shifts.filter(s=>s.staffId===r.id&&inShop(s)&&s.date>=days[0].ds&&s.date<=days[6].ds);
@@ -1001,135 +1180,251 @@ function gridView(start,today){
 function setMode(m){S.schedMode=m;save();render()}
 function setShop(s){shopFilter=s;render()}
 function weekNo(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dn=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dn);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
-function shiftLine(s,mgr,future){
+function shiftLine(s,future){
   const tr=S.transfers.find(t=>t.shiftId===s.id&&t.status==='pending');
   const tag=tr?`<span class="tag warn" style="flex:none">${tr.type==='claim'?'Claimed':tr.type==='open'?'Posted':'Pending'}</span>`:!s.staffId?'<span class="tag ac">Open</span>':'';
-  const click=future&&(mgr||s.staffId===S.me)?`onclick="shiftSheet('${s.id}')" style="cursor:pointer"`:'';
-  const where=(mgr&&shopFilter!=='all')?'':` · ${esc(shopOf(s.shop).short)}`;
-  return `<div class="sh" ${click}><span class="tm num">${span(s)}</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${mgr?`<b>${esc(nameOf(s.staffId))}</b> · `:''}<span class="sub">${esc(s.position)}${where}</span></span>${tag}</div>`;
+  const el=future?['button',`onclick="shiftSheet('${s.id}')"`]:['div',''];
+  const where=shopFilter!=='all'?'':` · ${esc(shopOf(s.shop).short)}`;
+  return `<${el[0]} class="sh" ${el[1]}><span class="tm">${span(s)}</span><span class="sh-m"><b>${esc(nameOf(s.staffId))}</b><span>${esc(s.position)}${where}</span></span>${tag}</${el[0]}>`;
 }
 function assignSheet(id,preStaff,preDate){
   const s=id&&S.shifts.find(x=>x.id===id);
   const d=s?s.date:(preDate||ymd(addDays(new Date(),1)));
-  const ps=preStaff!==undefined?(preStaff?S.staff.find(p=>p.id===preStaff):null):S.staff[0];
-  window._as={staff:s?s.staffId:(ps?ps.id:null),position:s?s.position:(ps?ps.role:POSITIONS[0]),shop:s?s.shop:(shopFilter!=='all'?shopFilter:SHOPS[0].id),start:s?s.start:'16:00',end:s?s.end:'22:00'};
+  const ps=preStaff?crew().find(p=>p.id===preStaff):null;
+  window._as={staff:s?s.staffId:preStaff===undefined?undefined:(ps?ps.id:null),position:s?s.position:(ps?ps.role:POSITIONS[0]),shop:s?s.shop:(shopFilter!=='all'?shopFilter:SHOPS[0].id),start:s?s.start:'16:00',end:s?s.end:'22:00'};
   const presets=[['10:30','22:00'],['10:30','16:00'],['16:00','22:00'],['17:00','00:00']]; // 00:00 = midnight
   const ptr=s&&S.transfers.find(t=>t.shiftId===s.id&&t.status==='pending');
   sheet(`${head(s?'Edit Shift':'Assign Shift')}
     ${ptr?`<div class="card" style="padding:10px 12px;margin-top:8px;display:flex;align-items:center;gap:10px;border-color:#FDE68A;background:#FFFBEB"><span style="flex:1;font-size:14px">${trText(ptr)}</span><button class="btn sec sm" onclick="transferSheet('${ptr.id}')">Manage</button></div>`:''}
-    <label>Staff</label><div class="chips">${S.staff.map(p=>`<button class="chip ${p.id===_as.staff?'on':''}" onclick="_as.staff='${p.id}';_as.position='${p.role}';pick(this);asSync()">${esc(p.name)}</button>`).join('')}<button class="chip ${_as.staff===null?'on':''}" onclick="_as.staff=null;pick(this)">Open shift</button></div>
+    <label>Staff</label><div class="chips">${crew().map(p=>`<button class="chip ${p.id===_as.staff?'on':''}" onclick="_as.staff='${p.id}';_as.position='${p.role}';pick(this);asSync()">${esc(p.name)}</button>`).join('')}<button class="chip ${_as.staff===null?'on':''}" onclick="_as.staff=null;pick(this)">Open shift</button></div>
     <label>Shop</label><div class="chips">${SHOPS.map(x=>`<button class="chip ${x.id===_as.shop?'on':''}" onclick="_as.shop='${x.id}';pick(this)">${esc(x.name)}</button>`).join('')}</div>
-    <label>Date</label><input type="date" id="asDate" value="${d}">
+    ${dateField('asDate',d)}
     <label>Time</label><div class="chips">${presets.map(([a,b])=>`<button class="chip num ${a===_as.start&&b===_as.end?'on':''}" onclick="$('#asS').value='${a}';$('#asE').value='${b}';pick(this)">${a}–${endLabel(b)}</button>`).join('')}</div>
-    <div class="row2" style="margin-top:8px"><input type="time" id="asS" value="${_as.start}"><input type="time" id="asE" value="${_as.end}"></div>
+    <div class="row2" style="margin-top:8px"><input type="time" id="asS" aria-label="Start" value="${_as.start}"><input type="time" id="asE" aria-label="End" value="${_as.end}"></div>
     <label>Position</label><div class="chips" id="asPos">${POSITIONS.map(x=>`<button class="chip ${x===_as.position?'on':''}" onclick="_as.position='${x}';pick(this)">${x}</button>`).join('')}</div>
-    <div style="margin-top:18px" class="stack"><button class="btn pri" onclick="saveShift('${id||''}')">${s?'Save Shift':'Assign Shift'}</button>${s?`<button class="btn sec" onclick="delShift('${id}')">Delete Shift</button>`:''}</div>`);
+    <div class="sheet-f stack"><button class="btn pri" onclick="saveShift('${id||''}')">${s?'Save Shift':'Assign Shift'}</button>${s?`<button class="btn sec bad" onclick="delShift('${id}')">Delete Shift</button>`:''}</div>`);
 }
 function asSync(){document.querySelectorAll('#asPos .chip').forEach(c=>c.classList.toggle('on',c.textContent===_as.position))}
 function saveShift(id){
   const date=$('#asDate').value,start=$('#asS').value,end=$('#asE').value;
-  if(!date||!start||!end)return toast('Pick date and time');
+  if(_as.staff===undefined)return oops('Pick who works, or choose Open shift.');
+  if(!date||!start||!end)return oops('Fill in the date and both times.');
   const rec={staffId:_as.staff,date,start,end,position:_as.position,shop:_as.shop};
-  if(rec.staffId&&S.shifts.some(x=>x.id!==id&&x.staffId===rec.staffId&&x.date===date&&overlaps(x.start,x.end,start,end)))return toast(`${nameOf(rec.staffId)} already has a shift then`);
+  if(rec.staffId&&S.shifts.some(x=>x.id!==id&&x.staffId===rec.staffId&&x.date===date&&overlaps(x.start,x.end,start,end)))return oops(`${nameOf(rec.staffId)} already has a shift then`);
   if(id)Object.assign(S.shifts.find(x=>x.id===id),rec);else S.shifts.push({id:uid(),...rec});
   save();closeSheet();render();toast(id?'Shift updated':`Assigned to ${nameOf(rec.staffId)} · ${shopOf(rec.shop).short}`);
 }
-function delShift(id){S.shifts=S.shifts.filter(s=>s.id!==id);S.transfers=S.transfers.filter(t=>t.shiftId!==id);save();closeSheet();render();toast('Shift deleted')}
+function delShift(id){
+  const d=S.shifts.find(x=>x.id===id);if(!confirm(`Delete this shift${d.staffId?` of ${nameOf(d.staffId)}`:''}, ${fmtDate(d.date)} ${span(d)}?`))return;
+  S.shifts=S.shifts.filter(s=>s.id!==id);S.transfers=S.transfers.filter(t=>t.shiftId!==id);save();closeSheet();render();toast('Shift deleted')}
 
 function shiftSheet(id){
   if(S.view==='manager')return assignSheet(id);
+  const s=S.shifts.find(x=>x.id===id),today=ymd(new Date()),shop=shopOf(s.shop),t=myTransfer(id),ahead=s.date>=today;
+  const tag=t?`<span class="tag warn">${t.type==='open'?'Posted to Open Shifts':'Transfer pending'}</span>`:s.date===today?'<span class="tag ok">Today</span>':ahead?'<span class="tag">Upcoming</span>':'<span class="tag">Past</span>';
+  sheet(`${head(esc(s.position))}
+    <div class="sd-top"><span>${fullDate(s.date,true)}</span>${tag}</div>
+    <dl class="sd"><div><dt>Start</dt><dd class="num">${s.start}</dd></div><div><dt>End</dt><dd class="num">${endLabel(s.end)}</dd></div><div><dt>Duration</dt><dd class="num">${lasts(shiftMins(s))}</dd></div></dl>
+    <a class="sd-shop" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.name)}" target="_blank" rel="noopener"><span><b>${esc(shop.name)}</b><span>${esc(shop.company)}</span></span><span class="link">Open Map</span></a>
+    ${ahead?`<div style="margin-top:18px"><button class="btn ${t?'sec':'pri'}" onclick="transferForm('${id}')">${t?'See Transfer':'Transfer Shift'}</button></div>`:''}`);
+}
+function transferForm(id){
   const s=S.shifts.find(x=>x.id===id);
   const tr=S.transfers.find(t=>t.shiftId===id&&t.status==='pending'&&t.fromId===S.me&&t.type!=='claim');
   const claim=S.transfers.find(t=>t.shiftId===id&&t.status==='pending'&&t.type==='claim');
   if(tr)return sheet(`${head('Transfer Pending')}
     <div class="card" style="padding:12px 14px;margin-top:8px"><div class="num" style="font-weight:600">${fmtDate(s.date)} · ${span(s)}</div><div class="sub">${esc(s.position)} · ${esc(shopOf(s.shop).name)}</div></div>
-    <p style="margin-top:14px">${tr.type==='direct'?`Waiting for the manager to approve giving this shift to <b>${esc(nameOf(tr.toId))}</b>`:`Posted to Open Shifts.${claim?` <b>${esc(nameOf(claim.toId))}</b> has claimed it; waiting for the manager.`:' Nobody has claimed it yet.'}`}</p>
-    <p class="sub" style="margin-top:6px">It stays your shift until the manager approves.</p>
+    <p style="margin-top:14px">${tr.type==='direct'?`Waiting for ${esc(S.manager.name)} to approve giving this shift to <b>${esc(nameOf(tr.toId))}</b>`:`Posted to Open Shifts.${claim?` <b>${esc(nameOf(claim.toId))}</b> has claimed it. Waiting for ${esc(S.manager.name)}.`:' Nobody has claimed it yet.'}`}</p>
+    <p class="sub" style="margin-top:6px">It stays your shift until ${esc(S.manager.name)} approves.</p>
     <div class="stack" style="margin-top:16px"><button class="btn sec" onclick="cancelTransfer('${tr.id}',true)">Change Transfer</button><button class="btn pri" onclick="cancelTransfer('${tr.id}')">Cancel Transfer · Keep Shift</button></div>`);
   window._tr={mode:'direct',to:null};
-  const others=S.staff.filter(p=>p.id!==S.me);
   sheet(`${head('Transfer Shift')}
     <div class="card" style="padding:12px 14px;margin-top:8px"><div class="num" style="font-weight:600">${fmtDate(s.date)} · ${span(s)}</div><div class="sub">${esc(s.position)} · ${esc(shopOf(s.shop).name)}</div></div>
     <label>How</label><div class="chips"><button class="chip on" onclick="_tr.mode='direct';pick(this);$('#trTo').style.display=''">Give to a coworker</button><button class="chip" onclick="_tr.mode='open';pick(this);$('#trTo').style.display='none'">Post to Open Shifts</button></div>
-    <div id="trTo"><label>Coworker</label><div class="chips">${others.map(p=>`<button class="chip" onclick="_tr.to='${p.id}';pick(this)">${esc(p.name)} · ${esc(p.role)}</button>`).join('')}</div></div>
-    <p class="sub" style="margin-top:12px">You keep the shift until the manager approves.</p>
-    <div style="margin-top:14px"><button class="btn pri" onclick="sendTransfer('${id}')">Transfer Shift</button></div>`);
+    <div id="trTo"><label>Coworker</label><div class="chips">${takers(s,S.me,null,'_tr.to')}</div></div>
+    <p class="sub" style="margin-top:12px">You keep the shift until ${esc(S.manager.name)} approves.</p>
+    <div class="sheet-f"><button class="btn pri" onclick="sendTransfer('${id}')">Send to ${esc(S.manager.name)}</button></div>`);
 }
 function cancelTransfer(id,reopen){
   const t=S.transfers.find(x=>x.id===id);t.status='cancelled';
   if(S.view==='manager')S.transfers.forEach(o=>{if(o.type==='claim'&&o.shiftId===t.shiftId&&o.status==='pending')o.status='closed'});
   save();closeSheet();render();
-  if(reopen)shiftSheet(t.shiftId);else toast('Transfer cancelled · shift is yours');
+  if(reopen)transferForm(t.shiftId);else toast(t.type==='claim'?'Claim cancelled':'Cancelled. The shift stays yours.');
 }
 function sendTransfer(id){
-  if(_tr.mode==='direct'&&!_tr.to)return toast('Pick a coworker');
+  if(_tr.mode==='direct'&&!_tr.to)return oops('Pick a coworker');
   S.transfers.push({id:uid(),shiftId:id,fromId:S.me,toId:_tr.mode==='direct'?_tr.to:null,type:_tr.mode,status:'pending',at:Date.now()});
-  save();closeSheet();render();toast(_tr.mode==='direct'?`Sent to manager: to ${nameOf(_tr.to)}`:'Posted to Open Shifts');
+  save();closeSheet();render();toast(_tr.mode==='direct'?`Sent to ${S.manager.name}: give to ${nameOf(_tr.to)}`:'Posted to Open Shifts');
+}
+
+/* ---------- monthly roster PDF: read it here, show what it means, assign everything in one go ---------- */
+const canRoster=()=>S.view==='manager'||!!S.staff.find(p=>p.id===S.me)?.canRoster;
+const rosterBtn=()=>canRoster()?'<button class="btn sec sm" onclick="rosterSheet()">Upload Roster</button>':'';
+const monthName=m=>parseD(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+let ro=null;
+function rosterSheet(){
+  ro={};
+  sheet(`${head('Upload Roster')}
+    <p class="sub" style="margin-top:6px">Pick the monthly roster as a PDF. You'll see every shift before anything is assigned.</p>
+    <label class="btn pri file"><span>Choose PDF</span><input type="file" accept="application/pdf,.pdf" onchange="rosterFile(this.files[0])"></label>
+    <p class="hint">The file stays on this device. Only the shifts are sent.</p>
+    <div id="roErr"></div><div id="roLog"></div>`);
+  const mine=ro;
+  api('GET','/vuoro/roster').then(d=>{if(ro!==mine||!$('#roLog')||!d.items.length)return;
+    $('#roLog').innerHTML=`<h2 class="st">Last uploads</h2><div class="list">${d.items.map(x=>`<div class="item"><div class="grow"><div class="t">${esc(monthName(x.month))} · ${esc(shopOf(x.shop).short)}</div><div class="s num">${esc(x.by)} · ${fmtDate(ymd(new Date(x.at)))} ${hm(new Date(x.at))}</div></div><span class="sub num">${[x.added&&`${x.added} added`,x.changed&&`${x.changed} changed`,x.removed&&`${x.removed} removed`].filter(Boolean).join(', ')}</span></div>`).join('')}</div>`}).catch(()=>{});
+}
+async function rosterFile(file){
+  if(!file)return;
+  const mine=ro,label=$('.file span'),input=$('.file input');
+  const fail=m=>{if(ro!==mine||!$('#roErr'))return;label.textContent='Choose PDF';input.disabled=false;input.value='';$('#roErr').innerHTML=`<div class="alert" role="alert">${esc(m)}</div>`};
+  $('#roErr').innerHTML='';label.textContent='Reading…';input.disabled=true;
+  if(file.size>20e6)return fail('This file is too big for a roster (over 20 MB).');
+  let mod,pdfjs;
+  try{[mod,pdfjs]=await Promise.all([import('/roster.js'),import('/vendor/pdf.min.mjs')])}
+  catch(e){return fail(navigator.onLine?"The PDF reader didn't load. Update your phone's browser or try on a computer.":NO_SIGNAL)}
+  try{
+    pdfjs.GlobalWorkerOptions.workerSrc='/vendor/pdf.worker.min.mjs';
+    let pages;
+    try{pages=await mod.readPages(pdfjs,new Uint8Array(await file.arrayBuffer()))}
+    catch(e){console.warn(e);return fail(e?.name==='PasswordException'?'This PDF is locked with a password.':"This file couldn't be opened as a PDF.")}
+    const d=mod.parseRoster(pages,file.name);
+    if(ro!==mine||!$('#roErr'))return;
+    const names=[...new Set([...d.shifts,...d.noTime].map(x=>x.name))].sort((a,b)=>a.localeCompare(b));
+    ro={...d,who:{},guess:{},ask:[],times:d.noTime.map(()=>['','']),remove:false,plan:null,n:0};
+    names.forEach(n=>{const m=mod.matchName(n,crew());ro.who[n]=m.id||'';ro.guess[n]=m.guess;if(!m.id)ro.ask.push(n)});
+    roCheck();
+  }catch(e){fail(e.message)}
+}
+// what goes to the server: shifts whose name is known, plus names without a time that got one here
+function roShifts(){
+  const extra=ro.noTime.map((x,i)=>({...x,start:ro.times[i][0],end:ro.times[i][1]})).filter(x=>x.start&&x.end&&x.start!==x.end);
+  return [...ro.shifts,...extra].filter(x=>ro.who[x.name]&&ro.who[x.name]!=='skip').map(x=>({staffId:ro.who[x.name],date:x.date,start:x.start,end:x.end}));
+}
+const roBody=()=>({shop:ro.shop,month:ro.month,shifts:roShifts()});
+const roWaiting=()=>!ro.shop?'Pick the shop first.':(n=>n.length?`Choose who ${n.join(', ').replace(/, ([^,]*)$/,' and $1')} ${n.length===1?'is':'are'} first.`:'')(ro.ask.filter(n=>!ro.who[n]));
+async function roCheck(){
+  const mine=ro,n=++ro.n;ro.plan=null;ro.err='';
+  const go=!roWaiting()&&roShifts().length;
+  ro.busy=!!go;roRender();
+  if(!go)return;
+  let plan,err;
+  try{plan=await api('POST','/vuoro/roster',{...roBody(),check:true})}catch(e){err=e.status?e.message:NO_SIGNAL}
+  if(ro!==mine||ro.n!==n||!$('#roGo'))return;
+  ro.busy=false;ro.plan=plan||null;ro.err=err||'';roRender();
+}
+function roRender(){
+  const box=$('.sheet'),top=box&&$('#roGo')?box.scrollTop:0,open=[...document.querySelectorAll('.ro details[open]')].map(d=>d.id),focus=document.activeElement?.id;
+  const P=ro.plan,wait=roWaiting(),people=crew().slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const n=P?P.add.length+P.change.length+(ro.remove?P.extra.length:0):0;
+  const opt=(v,l,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`;
+  const ask=ro.ask.map((name,i)=>{const g=ro.guess[name];return `<label for="roWho${i}"><b style="color:var(--ink)">${esc(name)}</b> · ${plural(ro.shifts.filter(x=>x.name===name).length,'shift')}</label>
+    <select id="roWho${i}" onchange="ro.who[ro.ask[${i}]]=this.value;roCheck()">${opt('','Choose…',ro.who[name])}${g?opt(g,`${nameOf(g)} (similar name)`,ro.who[name]):''}${people.filter(p=>p.id!==g).map(p=>opt(p.id,p.name,ro.who[name])).join('')}${opt('skip','Not in Vuoro, skip',ro.who[name])}</select>`}).join('');
+  const line=x=>`<div class="ln num"><span>${fmtDate(x.date)}</span><span>${x.from?`<s>${span(x.from)}</s> `:''}${span(x)}</span></div>`;
+  const rows=!P?'':people.map((p,i)=>{
+    const L=[...P.add,...P.change].filter(x=>x.staffId===p.id).sort((a,b)=>a.date+a.start<b.date+b.start?-1:1);if(!L.length)return '';
+    const called=Object.keys(ro.who).filter(k=>ro.who[k]===p.id&&k.toLowerCase()!==p.name.toLowerCase());
+    return `<details id="roP${p.id}"><summary><span class="grow" style="flex:1"><b>${esc(p.name)}</b>${called.length?`<span class="sub"> · ${esc(called.join(', '))} on the roster</span>`:''}</span><span class="sub num">${plural(L.length,'shift')} · ${hrs(L.reduce((a,x)=>a+shiftMins(x),0))} h</span></summary>
+      <div class="in">${L.map(line).join('')}${called.filter(c=>!ro.ask.includes(c)).map(c=>`<button class="link" style="padding-left:0" onclick="roWrong(${Object.keys(ro.who).indexOf(c)})">${esc(c)} is someone else</button>`).join('')}</div></details>`}).join('');
+  const gaps=ro.noTime.length?`<details id="roGaps"><summary><span style="flex:1"><b>No time in the PDF</b><span class="sub"> · skipped unless you add one</span></span><span class="tag warn num">${ro.noTime.length}</span></summary>
+      <div class="in">${ro.noTime.map((x,i)=>`<div class="ro-t"><span><b>${esc(x.name)}</b><br><span class="sub num">${fmtDate(x.date)}</span></span>${[0,1].map(k=>`<input type="time" id="roT${i}_${k}" aria-label="${esc(x.name)} ${fmtDate(x.date)} ${k?'end':'start'}" value="${ro.times[i][k]}" onchange="roTime(${i},${k},this.value)">`).join('')}</div>`).join('')}</div></details>`:'';
+  sheet(`${head(`Roster · ${esc(monthName(ro.month))}`)}
+    <label>Shop</label><div class="chips">${SHOPS.map(x=>`<button class="chip ${x.id===ro.shop?'on':''}" onclick="ro.shop='${x.id}';roCheck()">${esc(x.name)}</button>`).join('')}</div>
+    ${ro.problems.length?`<div class="alert" role="alert"><b>Couldn't read ${plural(ro.problems.length,'thing')}.</b> Compare with the PDF and assign by hand.<ul>${ro.problems.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+    ${ask?`<h2 class="st">Who is this?</h2><p class="sub">These names aren't in Vuoro. Your answer is remembered for the next roster.</p>${ask}`:''}
+    ${P&&P.clash.length?`<div class="warnbox"><b>${plural(P.clash.length,'shift')} won't be assigned:</b> the person already works at that time.<ul>${P.clash.map(x=>`<li class="num">${esc(nameOf(x.staffId))}, ${fmtDate(x.date)} ${span(x)} (has ${span(x.with)} at ${esc(shopOf(x.with.shop).short)})</li>`).join('')}</ul></div>`:''}
+    ${rows||gaps?`<h2 class="st">${P?[P.add.length&&`${P.add.length} new`,P.change.length&&`${P.change.length} changed`,P.same&&`${P.same} already in Vuoro`].filter(Boolean).join(' · ')||'Shifts':'Shifts'}</h2><div class="list ro">${rows}${gaps}</div>`:''}
+    ${P&&P.past?`<p class="hint">${plural(P.past,'shift')} on days that have passed ${P.past===1?'is':'are'} left as ${P.past===1?'it is':'they are'}.</p>`:''}
+    ${P&&P.extra.length?`<label class="check"><input type="checkbox" id="roRm" ${ro.remove?'checked':''} onchange="ro.remove=this.checked;roRender()"><span>Remove ${plural(P.extra.length,'shift')} not in this PDF<small class="num">${P.extra.map(x=>`${esc(nameOf(x.staffId))} ${fmtDate(x.date)} ${span(x)}`).join(', ')}</small></span></label>`:''}
+    ${ro.err?`<div class="alert" role="alert">${esc(ro.err)} <button class="link" onclick="roCheck()">Try Again</button></div>`:''}
+    ${wait?`<p class="hint">${esc(wait)}</p>`:P&&!n?`<p class="hint">Nothing to assign${P.same||!P.past?': Vuoro already matches this roster':''}.</p>`:''}
+    <div style="margin-top:16px"><button class="btn pri" id="roGo" onclick="roAssign()" ${n?'':'disabled'}>${ro.busy?'Checking…':P&&n?[P.add.length+P.change.length&&`Assign ${plural(P.add.length+P.change.length,'Shift')}`,ro.remove&&P.extra.length&&`Remove ${P.extra.length}`].filter(Boolean).join(', '):'Assign Shifts'}</button></div>`);
+  document.querySelector('.sheet-bg').style.animation=document.querySelector('.sheet').style.animation='none';
+  open.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
+  $('.sheet').scrollTop=top;if(focus)document.getElementById(focus)?.focus({preventScroll:true});
+}
+function roWrong(i){const n=Object.keys(ro.who)[i];ro.who[n]='';if(!ro.ask.includes(n))ro.ask.push(n);roCheck()}
+function roTime(i,k,v){ro.times[i][k]=v;const[a,b]=ro.times[i];if((a&&b)||(!a&&!b)||ro.times[i].had){ro.times[i].had=!!(a&&b);roCheck()}}
+async function roAssign(){
+  const mine=ro,P=ro.plan,b=$('#roGo');if(!P||b.disabled)return;
+  b.disabled=true;b.textContent='Assigning…';
+  const names={};ro.ask.forEach(n=>{if(ro.who[n]&&ro.who[n]!=='skip')names[n]=ro.who[n]});
+  let r;
+  try{r=await api('POST','/vuoro/roster',{...roBody(),names,remove:ro.remove?P.extra.map(x=>x.id):[]})}
+  catch(e){if(ro===mine){ro.err=`Nothing was assigned. ${e.status?e.message:NO_SIGNAL}`;roRender()}return}
+  // if the first answer got lost on mobile data, the repeat finds everything already in place
+  if(!r.add.length&&!r.change.length&&!r.removed)r={...r,add:P.add,change:P.change,removed:ro.remove?P.extra.length:0};
+  const first=[...r.add,...r.change].map(x=>x.date).sort()[0];
+  calMonth=ro===mine?ro.month:null;calDay=null;
+  if(first)weekOff=Math.round((monday(parseD(first))-monday(new Date()))/6048e5);
+  await queue;await loadAll().catch(()=>{});render();
+  const team=new Set([...r.add,...r.change].map(x=>x.staffId)).size;
+  if(ro===mine)sheet(`${head('Roster Assigned')}<p style="margin-top:8px"><b>${esc(monthName(ro.month))}, ${esc(shopOf(ro.shop).name)}</b></p>
+    <p style="margin-top:6px">${[r.add.length&&`${plural(r.add.length,'shift')} added`,r.change.length&&`${r.change.length} changed`,r.removed&&`${r.removed} removed`].filter(Boolean).join(', ')}${team?` for ${team} ${team===1?'person':'people'}`:''}. Everyone sees their own shifts in Schedule.</p>
+    <div style="margin-top:18px"><button class="btn pri" onclick="closeSheet()">See Schedule</button></div>`);
 }
 
 /* ---------- open shifts ---------- */
 function vOpen(){
-  const today=ymd(new Date());
-  const posted=S.transfers.filter(t=>t.status==='pending'&&t.type==='open').map(t=>({s:S.shifts.find(x=>x.id===t.shiftId),t})).filter(x=>x.s&&x.s.date>=today);
-  const unassigned=S.shifts.filter(s=>!s.staffId&&s.date>=today).map(s=>({s,t:null}));
-  const all=[...unassigned,...posted].sort((a,b)=>(a.s.date+a.s.start)<(b.s.date+b.s.start)?-1:1);
-  return `<h2>Open Shifts</h2><p class="sub">Claim a shift in one tap. The manager confirms it.</p><h3>Available</h3>
-  <div class="list">${all.length?all.map(({s,t})=>{
-    const mine=t&&t.fromId===S.me, claimed=S.transfers.find(c=>c.type==='claim'&&c.shiftId===s.id&&c.status==='pending');
-    const btn=mine?`<button class="btn sec sm" onclick="cancelTransfer('${t.id}')">Take Back</button>`:claimed?`<span class="tag warn">${claimed.toId===S.me?'You claimed':'Claimed'}</span>`:`<button class="btn pri sm" onclick="claim('${s.id}','${t?t.id:''}')">Claim</button>`;
-    return `<div class="item"><div class="grow"><div class="t num">${fmtDate(s.date)} · ${span(s)}</div><div class="s">${esc(s.position)} · ${esc(shopOf(s.shop).short)}${t?` · from ${esc(nameOf(t.fromId))}`:''}</div></div>${btn}</div>`}).join(''):'<div class="item s">No open shifts right now.</div>'}</div>`;
+  const boss=esc(S.manager.name),all=openShifts();
+  const right={mine:x=>`<button class="btn sec sm" onclick="cancelTransfer('${x.t.id}')">Take Back</button>`,claimed:x=>`<button class="btn sec sm" onclick="cancelTransfer('${x.claim.id}')">Cancel Claim</button>`,
+    taken:()=>'<span class="tag">Claimed</span>',busy:()=>`<span class="tag">You're working</span>`,free:x=>`<button class="btn pri sm" onclick="claim('${x.s.id}','${x.t?x.t.id:''}')">Claim</button>`};
+  return `<h1 class="pt">Open Shifts</h1><p class="sub">Tap Claim to take a shift. ${boss} confirms it.</p>
+  ${all.length?`<div class="list" style="margin-top:16px">${all.map(x=>`<div class="item ${x.state==='busy'||x.state==='taken'?'dim':''}"><div class="grow"><div class="t">${fmtDate(x.s.date)} · ${span(x.s)}</div><div class="s">${esc(x.s.position)} · ${esc(shopOf(x.s.shop).short)}</div>${x.state==='mine'?'<div class="s">You offered this shift</div>':x.t?`<div class="s">From ${esc(nameOf(x.t.fromId))}</div>`:''}${x.state==='claimed'?`<div class="s" style="color:var(--warn)">Waiting for ${boss}</div>`:''}</div>${right[x.state](x)}</div>`).join('')}</div>`
+  :`<div class="none"><b>No open shifts right now</b><p>When a coworker gives away a shift, you'll see it here.</p></div>`}`;
 }
 function claim(shiftId,postId){
   const s=S.shifts.find(x=>x.id===shiftId);
   if(S.shifts.some(x=>x.staffId===S.me&&x.date===s.date&&overlaps(x.start,x.end,s.start,s.end)))return toast('Overlaps one of your shifts');
   S.transfers.push({id:uid(),shiftId,fromId:s.staffId,toId:S.me,type:'claim',postId:postId||null,status:'pending',at:Date.now()});
-  save();render();toast('Claim sent to manager');
+  save();render();toast(`Claimed. ${S.manager.name} confirms it.`);
 }
 
 /* ---------- manager: pending ---------- */
 function vPending(){
-  const tr=S.transfers.filter(t=>t.status==='pending'&&t.type!=='open');
-  const posted=S.transfers.filter(t=>t.status==='pending'&&t.type==='open');
+  const tr=S.transfers.filter(t=>t.status==='pending'&&t.type!=='open'&&S.shifts.some(x=>x.id===t.shiftId));
+  const posted=S.transfers.filter(t=>t.status==='pending'&&t.type==='open'&&S.shifts.some(x=>x.id===t.shiftId));
   const mp=S.punches.filter(p=>p.status==='pending'||p.del_req);
-  const where=s=>`${fmtDate(s.date)} · ${span(s)} · ${esc(s.position)} · ${esc(shopOf(s.shop).short)}`;
-  const row=t=>{const s=S.shifts.find(x=>x.id===t.shiftId);if(!s)return'';
-    const what=t.type==='claim'?`<b>${esc(nameOf(t.toId))}</b> claims ${s.staffId?`${esc(nameOf(s.staffId))}'s`:'an open'} shift`:`<b>${esc(nameOf(t.fromId))}</b> → <b>${esc(nameOf(t.toId))}</b>`;
-    return `<div class="item" style="flex-wrap:wrap"><div class="grow"><div>${what}</div><div class="s num">${where(s)}</div></div><div style="display:flex;gap:6px"><button class="btn sec sm" onclick="transferSheet('${t.id}')">Edit</button><button class="btn sec sm" onclick="decide('${t.id}',false)">Decline</button><button class="btn pri sm" onclick="decide('${t.id}',true)">Approve</button></div></div>`};
+  const req=(what,when,where,note,btns)=>`<div class="req"><p>${what}</p><p class="t">${when}</p><p class="s">${where}</p>${note?`<p class="req-n">“${esc(note)}”</p>`:''}<div class="req-b">${btns}</div></div>`;
+  const shiftReq=(t,what,btns)=>{const s=S.shifts.find(x=>x.id===t.shiftId);return req(what(s),`${fmtDate(s.date)} · ${span(s)}`,`${esc(s.position)} · ${esc(shopOf(s.shop).short)}`,'',btns)};
+  const row=t=>shiftReq(t,s=>t.type==='claim'?`<b>${esc(nameOf(t.toId))}</b> wants ${s.staffId?`<b>${esc(nameOf(s.staffId))}</b>'s`:'this open'} shift`:`<b>${esc(nameOf(t.fromId))}</b> gives this shift to <b>${esc(nameOf(t.toId))}</b>`,
+    `<button class="btn sec sm" onclick="decide('${t.id}',false)">Decline</button><button class="btn sec sm" onclick="transferSheet('${t.id}')">Change</button><button class="btn pri sm" onclick="decide('${t.id}',true)">Approve</button>`);
+  const hoursRow=p=>{const c=calc(p);return req(`<b>${esc(nameOf(p.staffId))}</b> ${p.del_req?'asks to delete a shift':p.edit?'changed a shift':'forgot to clock in or out'}`,`${fmtDate(p.date)} · ${hm(new Date(p.in))}–${hm(new Date(p.out))} · ${hrs(c.net)} h`,
+    `${esc(shopOf(p.shop).short)}${p.edit&&p.prev?` · was ${hm(new Date(p.prev.in))}–${hm(new Date(p.prev.out))}`:''}`,p.note,
+    `<button class="btn sec sm" onclick="decidePunch('${p.id}',false)">Decline</button><button class="btn pri sm" onclick="decidePunch('${p.id}',true)">${p.del_req?'Delete Shift':'Approve'}</button>`)};
   const sec=S.sec&&S.sec.wrongCodesLast24h>=10?`<div class="alert" role="alert" style="margin-top:14px"><b>${S.sec.wrongCodesLast24h} wrong codes in the last 24 hours</b>${S.sec.newDevicesPaused?' · sign-in is paused for new devices':''}. If that wasn't your staff mistyping, give everyone a new code in Team.</div>`:'';
-  return `<h2>Pending</h2><p class="sub">Approve or decline. The schedule updates right away.</p>${sec}
-  <h3>Pending Transfers</h3><div class="list">${tr.length?tr.map(row).join(''):'<div class="item s">Nothing waiting.</div>'}</div>
-  ${posted.length?`<h3>Posted to Open Shifts</h3><div class="list">${posted.map(t=>{const s=S.shifts.find(x=>x.id===t.shiftId);return s?`<div class="item"><div class="grow"><div><b>${esc(nameOf(t.fromId))}</b> wants to give away</div><div class="s num">${where(s)}</div></div><button class="btn sec sm" onclick="transferSheet('${t.id}')">Edit</button></div>`:''}).join('')}</div>`:''}
-  <h3>Missed, Edited &amp; Delete Requests</h3><div class="list">${mp.length?mp.map(p=>{const c=calc(p);return `<div class="item" style="flex-wrap:wrap"><div class="grow"><div><b>${esc(nameOf(p.staffId))}</b> · ${p.del_req?'asks to delete':p.edit?'edit':'missed punch'}</div><div class="s num">${fmtDate(p.date)} · ${hm(new Date(p.in))}–${hm(new Date(p.out))} · ${hrs(c.net)} h · ${esc(shopOf(p.shop).short)}</div>${p.note?`<div class="s">“${esc(p.note)}”</div>`:''}</div><div style="display:flex;gap:6px"><button class="btn sec sm" onclick="decidePunch('${p.id}',false)">Decline</button><button class="btn pri sm" onclick="decidePunch('${p.id}',true)">Approve</button></div></div>`}).join(''):'<div class="item s">Nothing waiting.</div>'}</div>`;
+  const part=(t,l,f)=>l.length?`<h2 class="st">${t}</h2><div class="reqs">${l.map(f).join('')}</div>`:'';
+  return `<h1 class="pt">Pending</h1>${sec}
+  ${part('Hours to approve',mp,hoursRow)}${part('Shift transfers',tr,row)}
+  ${part('Offered in Open Shifts',posted,t=>shiftReq(t,()=>`<b>${esc(nameOf(t.fromId))}</b> wants to give this away`,`<button class="btn sec sm" onclick="transferSheet('${t.id}')">Give to Someone</button>`))}
+  ${mp.length||tr.length||posted.length?'':`<div class="none"><b>Nothing is waiting</b><p>Missed shifts, changes and transfers from your team show up here.</p></div>`}`;
 }
 function trText(t){
   if(t.type==='claim')return `<b>${esc(nameOf(t.toId))}</b> has claimed this shift`;
   if(t.type==='open')return `<b>${esc(nameOf(t.fromId))}</b> posted this to Open Shifts`;
   return `<b>${esc(nameOf(t.fromId))}</b> wants to give this to <b>${esc(nameOf(t.toId))}</b>`;
 }
-function transferSheet(id){
-  const t=S.transfers.find(x=>x.id===id),s=S.shifts.find(x=>x.id===t.shiftId);
-  window._mt={to:t.toId};
-  const owner=s.staffId;
-  const cands=S.staff.filter(p=>p.id!==owner);
-  sheet(`${head('Manage Transfer')}
-    <div class="card" style="padding:12px 14px;margin-top:8px"><div class="num" style="font-weight:600">${fmtDate(s.date)} · ${span(s)}</div><div class="sub">${esc(s.position)} · ${esc(shopOf(s.shop).name)} · now ${esc(nameOf(owner))}</div></div>
-    <p style="margin-top:12px">${trText(t)}</p>
-    <label>Give the shift to</label><div class="chips">${cands.map(p=>`<button class="chip ${p.id===t.toId?'on':''}" onclick="_mt.to='${p.id}';pick(this)">${esc(p.name)} · ${esc(p.role)}</button>`).join('')}</div>
-    <div class="stack" style="margin-top:16px">
-      <button class="btn pri" onclick="mgrApprove('${id}')">Approve</button>
-      <div class="row2" style="margin-top:0"><button class="btn sec" onclick="mgrSave('${id}')">Save Change</button><button class="btn sec" onclick="mgrCancel('${id}')">Cancel Transfer</button></div>
-    </div>
-    <p class="sub" style="margin-top:10px">Cancel Transfer keeps the shift with ${esc(nameOf(owner))}.</p>`);
+const busyAt=(id,s)=>S.shifts.some(x=>x.id!==s.id&&x.staffId===id&&x.date===s.date&&overlaps(x.start,x.end,s.start,s.end));
+// people who can take a shift: free ones first, same position first; whoever already works then can't be picked
+function takers(s,not,on,js){
+  const l=S.staff.filter(p=>p.id!==not).map(p=>({p,busy:busyAt(p.id,s)})).sort((a,b)=>a.busy-b.busy||(b.p.role===s.position)-(a.p.role===s.position)||a.p.name.localeCompare(b.p.name));
+  return l.map(({p,busy})=>`<button class="chip ${p.id===on&&!busy?'on':''}" ${busy?'disabled':''} onclick="${js}='${p.id}';pick(this);${js==='_mt.to'?`$('#mtGo').textContent='Give to '+nameOf('${p.id}')`:''}">${esc(p.name)} <small>${busy?'working':esc(p.role)}</small></button>`).join('');
 }
-function mgrSave(id){
-  const t=S.transfers.find(x=>x.id===id);
-  if(!_mt.to)return toast('Pick who gets the shift');
-  if(_mt.to!==t.toId){t.toId=_mt.to;if(t.type==='open')t.type='direct'}
-  save();closeSheet();render();toast(`Transfer now to ${nameOf(t.toId)}`);
+function transferSheet(id){
+  const t=S.transfers.find(x=>x.id===id),s=S.shifts.find(x=>x.id===t.shiftId),owner=s.staffId;
+  window._mt={to:t.toId&&!busyAt(t.toId,s)?t.toId:null};
+  sheet(`${head('Who Gets This Shift?')}
+    <div class="card" style="padding:12px 14px;margin-top:12px"><div style="font-weight:650;font-size:17px">${fmtDate(s.date)} · ${span(s)}</div><div class="sub">${esc(s.position)} · ${esc(shopOf(s.shop).name)}</div></div>
+    <p style="margin-top:12px">${trText(t)}</p>
+    <div class="chips" role="group" aria-label="Give the shift to" style="margin-top:12px">${takers(s,owner,t.toId,'_mt.to')}</div>
+    <div class="sheet-f stack">
+      <button class="btn pri" id="mtGo" onclick="mgrApprove('${id}')">${_mt.to?`Give to ${esc(nameOf(_mt.to))}`:'Give Shift'}</button>
+      <button class="btn sec" onclick="mgrCancel('${id}')">${owner?`Keep with ${esc(nameOf(owner))}`:'Leave It Open'}</button>
+    </div>`);
 }
 function mgrApprove(id){
   const t=S.transfers.find(x=>x.id===id);
-  if(!_mt.to)return toast('Pick who gets the shift');
+  if(!_mt.to)return oops('Pick who gets the shift.');
   const prev=[t.toId,t.type];t.toId=_mt.to;if(t.type==='open')t.type='direct';
   closeSheet();decide(id,true);
   if(t.status==='pending'){[t.toId,t.type]=prev;save()}
@@ -1137,7 +1432,7 @@ function mgrApprove(id){
 function mgrCancel(id){
   const t=S.transfers.find(x=>x.id===id);t.status='cancelled';
   S.transfers.forEach(o=>{if(o!==t&&o.shiftId===t.shiftId&&o.status==='pending')o.status='closed'});
-  save();closeSheet();render();toast(`Transfer cancelled · shift stays with ${nameOf(S.shifts.find(x=>x.id===t.shiftId).staffId)}`);
+  save();closeSheet();render();(o=>toast(o?`The shift stays with ${nameOf(o)}`:'The shift stays open'))(S.shifts.find(x=>x.id===t.shiftId).staffId);
 }
 function decide(id,ok){
   const t=S.transfers.find(x=>x.id===id),s=S.shifts.find(x=>x.id===t.shiftId);
@@ -1152,10 +1447,11 @@ function decidePunch(id,ok){
     if(ok)S.punches=S.punches.filter(x=>x!==p);else p.del_req=false;
     save();render();return toast(ok?'Shift deleted':'Delete declined. The shift stays.');
   }
+  if(!ok&&!p.prev&&!confirm(`Decline this shift of ${nameOf(p.staffId)}? It is removed and won't count.`))return;
   if(ok){p.status='ok';p.prev=null}
   else if(p.prev){Object.assign(p,p.prev,{status:'ok',edit:false});p.prev=null}
   else S.punches=S.punches.filter(x=>x!==p);
-  save();render();toast(ok?'Punch approved':'Punch declined');
+  save();render();toast(ok?`Approved. It counts in ${nameOf(p.staffId)}'s hours.`:'Declined');
 }
 
 /* ---------- hours & pdf ---------- */
@@ -1164,27 +1460,27 @@ function vHours(){
   const now=new Date();if(!monthSel)monthSel={y:now.getFullYear(),m:now.getMonth()};
   const {y,m}=monthSel,rows=monthRows(sid,y,m),t=totals(rows);
   const inMonth=p=>{const d=parseD(p.date);return d.getFullYear()===y&&d.getMonth()===m};
-  const list=S.punches.filter(p=>p.staffId===sid&&inMonth(p)&&(p.out||mgr)).sort((a,b)=>a.in<b.in?-1:1).map(p=>({p,...(p.out?calc(p):{net:0})}));
+  const list=S.punches.filter(p=>p.staffId===sid&&inMonth(p)&&(p.out||mgr)).sort((a,b)=>a.in<b.in?1:-1).map(p=>({p,...(p.out?calc(p):{net:0})}));
   const waiting=list.filter(r=>r.p.status!=='ok').length,running=list.filter(r=>!r.p.out).length;
   const open=id=>mgr?`ownerPunchSheet('${id}')`:`missedSheet('${id}')`;
   const months=[];for(let i=0;i<6;i++)months.push(new Date(now.getFullYear(),now.getMonth()-i,1));
-  return `<h2>Monthly Hours &amp; PDF</h2><p class="sub">Completed, approved shifts at both shops.</p>
+  return `<h1 class="pt">Hours</h1><p class="sub">Finished and approved shifts at both shops.</p>
   <div class="ctrl">
-    ${mgr?`<select onchange="hoursStaff=this.value;render()">${S.staff.map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}
-    <select onchange="const[a,b]=this.value.split('-');monthSel={y:+a,m:+b};render()">${months.map(d=>`<option value="${d.getFullYear()}-${d.getMonth()}" ${d.getFullYear()===y&&d.getMonth()===m?'selected':''}>${MON[d.getMonth()]} ${d.getFullYear()}</option>`).join('')}</select>
+    ${mgr?`<select aria-label="Worker" onchange="hoursStaff=this.value;render()">${S.staff.map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}
+    <select aria-label="Month" onchange="const[a,b]=this.value.split('-');monthSel={y:+a,m:+b};render()">${months.map(d=>`<option value="${d.getFullYear()}-${d.getMonth()}" ${d.getFullYear()===y&&d.getMonth()===m?'selected':''}>${MON[d.getMonth()]} ${d.getFullYear()}</option>`).join('')}</select>
   </div>
   <div class="stats num" style="margin-top:14px">
-    <div class="big"><div class="k">Total hours · ${esc(nameOf(sid))}</div><div class="v">${hrs(t.net)} h</div></div>
-    ${SHOPS.map(s=>`<div><div class="k">${esc(s.short)} · ${esc(s.company)}</div><div class="v">${hrs(t.byShop[s.id].net)} h</div><div class="k">${t.byShop[s.id].n} shifts</div></div>`).join('')}
+    <div class="big"><div class="k">Total hours · ${esc(nameOf(sid))}</div><div class="v">${hrs(t.net)} h</div><div class="k">${lasts(Math.round(t.net))} · ${plural(t.n,'shift')}</div></div>
+    ${SHOPS.map(s=>`<div><div class="k">${esc(s.short)} · ${esc(s.company)}</div><div class="v">${hrs(t.byShop[s.id].net)} h</div><div class="k">${plural(t.byShop[s.id].n,'shift')}</div></div>`).join('')}
     <div><div class="k">Evening hours (18–06)</div><div class="v">${hrs(t.eve)} h</div></div>
     <div><div class="k">Weekend hours</div><div class="v">${hrs(t.wkd)} h</div></div>
   </div>
-  <div style="margin-top:14px"><button class="btn pri" onclick="exportPDF('${sid}')" ${rows.length?'':'disabled style="opacity:.4"'}>Download PDF for Manager</button></div>
-  <h3 style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-    <span>Worked dates · ${t.n} shifts${waiting?` · ${waiting} waiting`:''}${running?` · ${running} still clocked in`:''}</span>
-    ${mgr?`<button class="link" onclick="ownerPunchSheet(null,'${sid}')">+ Add Hours</button>`:''}</h3>
-  <p class="sub" style="margin:-4px 0 10px">${mgr?`Tap a shift to correct or delete it. Your changes count straight away.`:'Tap a shift to fix or delete it.'}</p>
-  <div class="list wd-list">${list.length?list.map(r=>{const ok=r.p.status==='ok',run=!r.p.out;return `<div class="item tap" onclick="${open(r.p.id)}"><div class="grow"><div class="t num">${fmtDate(r.p.date)} · ${hm(new Date(r.p.in))}–${run?'…':hm(new Date(r.p.out))}</div><div class="s">${esc(shopOf(r.p.shop).short)}${r.p.note?' · '+esc(r.p.note):''}</div></div>${r.p.del_req?'<span class="tag warn">Delete asked</span>':''}${run?'<span class="tag ac">On shift</span>':ok?`<span class="num t">${hrs(r.net)} h</span>`:'<span class="tag warn">Pending</span>'}</div>`}).join(''):'<div class="item s">No shifts this month.</div>'}</div>
+  <div style="margin-top:14px;max-width:440px"><button class="btn pri" onclick="exportPDF('${sid}')" ${rows.length?'':'disabled'}>Download Timesheet (PDF)</button></div>
+  <h2 class="st" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:2px">
+    <span>Shifts${waiting?` · ${waiting} waiting`:''}${running?` · ${running} still clocked in`:''}</span>
+    ${mgr?`<button class="link" onclick="ownerPunchSheet(null,'${sid}')">+ Add Hours</button>`:''}</h2>
+  <p class="sub" style="margin:0 0 10px">${mgr?`Tap a shift to correct or delete it. Your changes count straight away.`:'Tap a shift to fix or delete it.'}</p>
+  <div class="list wd-list">${list.length?list.map(r=>{const ok=r.p.status==='ok',run=!r.p.out;return `<div class="item tap" role="button" tabindex="0" onclick="${open(r.p.id)}"><div class="grow"><div class="t num">${fmtDate(r.p.date)} · ${hm(new Date(r.p.in))}–${run?'…':hm(new Date(r.p.out))}</div><div class="s">${esc(shopOf(r.p.shop).short)}${r.p.note?' · '+esc(r.p.note):''}</div></div>${r.p.del_req?'<span class="tag warn">Delete asked</span>':''}${run?'<span class="tag ac">On shift</span>':ok?`<span class="num t">${hrs(r.net)} h</span>`:'<span class="tag warn">Pending</span>'}</div>`}).join(''):'<div class="item s">No shifts this month.</div>'}</div>
   <div class="list scroll wd-table"><table class="num"><thead><tr><th>Date</th><th>Shop</th><th>In</th><th>Out</th><th class="r">Hours</th><th>Notes</th></tr></thead><tbody>
   ${list.length?list.map(r=>{const ok=r.p.status==='ok',run=!r.p.out;return `<tr class="tap" tabindex="0" onclick="${open(r.p.id)}" onkeydown="if(event.key==='Enter')${open(r.p.id)}"><td>${fmtDate(r.p.date)}</td><td>${esc(shopOf(r.p.shop).short)}</td><td>${hm(new Date(r.p.in))}</td><td>${run?'—':hm(new Date(r.p.out))}</td><td class="r">${run?'<span class="tag ac">On shift</span>':ok?`<b>${hrs(r.net)}</b>`:`<span class="tag warn">Pending</span>`}</td><td class="note">${r.p.del_req?'<span class="tag warn">Delete asked</span> ':''}${esc(r.p.note)}</td></tr>`}).join(''):'<tr><td colspan="6" class="note">No completed shifts this month.</td></tr>'}
   </tbody></table></div>`;

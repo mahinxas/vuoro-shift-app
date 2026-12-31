@@ -8,6 +8,45 @@ module.exports = {
     if (!secret) throw new InternalServerError("PIN_SECRET is not set on the server.");
     return $security.hs256(String(pin), secret);
   },
+  // One phone or home network has a whole block of IPv6 addresses (/64) and keeps changing between them, so
+  // the first half counts as the address. IPv4 addresses are used as they are.
+  addr(ip) {
+    return ip.includes(":") && !ip.includes(".") ? ip.split(":").slice(0, 4).join(":") + "::/64" : ip;
+  },
+  // Shops close at 00:00 and overtime is at most 1 hour, so a shift ends by 01:00 at the latest:
+  // the first 01:00 (server time, Europe/Helsinki) after clock-in.
+  cutoff(inIso) {
+    const start = new Date(inIso);
+    const end = new Date(start);
+    end.setHours(1, 0, 0, 0);
+    if (end <= start) end.setDate(end.getDate() + 1);
+    return end;
+  },
+  // Ends a forgotten shift at the cut-off and marks it, so the worker and owner can see and fix it.
+  closeAtCutoff(r) {
+    const mark = "Auto clock-out (forgot to clock out)";
+    const note = String(r.get("note") || "");
+    r.set("out", this.cutoff(r.get("in")).toISOString());
+    r.set("note", (note ? `${note} | ${mark}` : mark).slice(0, 500));
+  },
+  autoClockOut(now) {
+    const open = $app.findRecordsByFilter("punches", "out = ''", "", 200, 0);
+    open.forEach((r) => {
+      try {
+        if (now < this.cutoff(r.get("in")).getTime()) return;
+        this.closeAtCutoff(r);
+        $app.save(r);
+      } catch (err) {
+        console.log("auto clock-out failed for punch " + r.id + ": " + err);
+      }
+    });
+  },
+  // Workers' own missed punches and edits follow the same limit; the owner can still record longer shifts.
+  checkCutoff(inIso, outIso) {
+    if (new Date(outIso) > this.cutoff(inIso)) {
+      throw new BadRequestError("A shift can't end after 01:00. If you really worked later, ask the owner.");
+    }
+  },
   isOwner(e) {
     return !!(e.auth && e.auth.get("kind") === "owner");
   },

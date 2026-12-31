@@ -4,7 +4,7 @@
 
 Vuoro is a web app where restaurant staff clock in, see their shifts and swap them, and where the owner plans shifts and approves hours. This document records how the interface was tested, what was wrong, what was fixed and what is still open.
 
-All names, shops and shifts in the text and pictures are made up. The code in this public repo is an older copy, so some screens shown here are not in it yet.
+All names, shops and shifts in the text and pictures are made up. The code in this repo is the tested version, with real names and addresses replaced.
 
 ## Result
 

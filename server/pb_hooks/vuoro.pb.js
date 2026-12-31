@@ -2,6 +2,19 @@
 // Server-side rules for Vuoro that access rules alone can't express.
 // Each handler runs in its own scope, so shared helpers live in vuoro_util.js.
 
+// ---------- requests that come through Cloudflare (see cloudflare/site/_worker.js) ----------
+// Cloudflare passes them on, so without this they would all seem to come from Cloudflare and five wrong codes
+// from one person would lock everybody out. The phone's own address is believed only together with the secret
+// PROXY_KEY (vuoro.env, same value in Cloudflare). Runs before PocketBase's request limits and log (-1000).
+routerUse(new Middleware((e) => {
+  const h = e.request.header;
+  const sent = h.get("X-Vuoro-Key"), ip = h.get("X-Vuoro-IP"), key = $os.getenv("PROXY_KEY");
+  if (key && sent && ip && $security.equal(sent, key)) h.set("X-Forwarded-For", ip);
+  h.del("X-Vuoro-Key");
+  h.del("X-Vuoro-IP");
+  return e.next();
+}, -2000, "vuoroProxyAddress"));
+
 // ---------- caching + browser security headers (Vuoro-owned, so the shared Caddy stays untouched) ----------
 // App page, guide and manifest are re-checked on every open (cheap 304 when unchanged); icons, fonts and the
 // PDF tool may be kept for a day. The PocketBase admin screen (/_/) keeps PocketBase's own headers.
@@ -35,7 +48,7 @@ routerUse((e) => {
 routerAdd("POST", "/api/vuoro/pin-login", (e) => {
   const u = require(`${__hooks}/vuoro_util.js`);
   const g = u.guard();
-  const ip = e.realIP();
+  const ip = u.addr(e.realIP());
   const now = Date.now();
   const st = g.ipState(ip, now);
   if (now < st.lockUntil) {
@@ -64,6 +77,22 @@ routerAdd("GET", "/api/vuoro/security", (e) => {
   const u = require(`${__hooks}/vuoro_util.js`);
   if (!u.isOwner(e)) throw new ForbiddenError("Only the owner can see this.");
   return e.json(200, u.guard().summary(Date.now()));
+});
+
+// ---------- the monthly roster PDF ----------
+// The phone reads the PDF; the shifts come here in one request, so a month is assigned completely or not at all.
+// Only the owner, and workers the owner allows in Team (can_roster), may do this.
+routerAdd("POST", "/api/vuoro/roster", (e) => {
+  const r = require(`${__hooks}/vuoro_roster.js`);
+  if (!e.auth) throw new UnauthorizedError("Sign in first.");
+  if (!r.allowed(e)) throw new ForbiddenError("Ask the owner to let you upload the roster.");
+  return e.json(200, r.run(e, e.requestInfo().body || {}));
+});
+routerAdd("GET", "/api/vuoro/roster", (e) => {
+  const r = require(`${__hooks}/vuoro_roster.js`);
+  if (!e.auth) throw new UnauthorizedError("Sign in first.");
+  if (!r.allowed(e)) throw new ForbiddenError("Ask the owner to let you upload the roster.");
+  return e.json(200, { items: r.log() });
 });
 
 // ---------- users: the owner sets 4-digit codes; codes are stored only as an HMAC ----------
@@ -112,6 +141,11 @@ onRecordUpdateRequest((e) => {
   e.next();
 }, "users");
 
+// ---------- forgotten clock-outs: checked every minute, whether or not anyone has the app open ----------
+cronAdd("vuoro_auto_clock_out", "* * * * *", () => {
+  require(`${__hooks}/vuoro_util.js`).autoClockOut(Date.now());
+});
+
 // ---------- punches: workers' clock times come from the server clock ----------
 onRecordCreateRequest((e) => {
   const u = require(`${__hooks}/vuoro_util.js`);
@@ -125,8 +159,10 @@ onRecordCreateRequest((e) => {
     e.record.set("status", "pending");
     e.record.set("edit", false);
     if (!e.record.get("out")) throw new BadRequestError("A missed punch needs a clock-out time.");
+    u.checkCutoff(e.record.get("in"), e.record.get("out"));
   } else {
-    // clock in now
+    // clock in now (first end any forgotten shift, so it never blocks the next one)
+    u.autoClockOut(Date.now());
     const open = $app.findRecordsByFilter("punches", "staffId = {:me} && out = ''", "", 1, 0, { me });
     if (open.length) throw new BadRequestError("You are already clocked in.");
     const now = new Date();
@@ -163,6 +199,8 @@ onRecordUpdateRequest((e) => {
     const wantsOut = !!e.record.get("out");
     ["shop", "date", "in", "status", "edit", "prev"].forEach((f) => e.record.set(f, orig.get(f)));
     e.record.set("out", wantsOut ? new Date().toISOString() : "");
+    // clocking out after the cut-off (before the minute check ran) still ends at the cut-off
+    if (wantsOut && Date.now() > u.cutoff(orig.get("in")).getTime()) u.closeAtCutoff(e.record);
   } else {
     // finished punch: a change is an edit request the owner must approve
     e.record.set("status", "pending");
@@ -173,6 +211,7 @@ onRecordUpdateRequest((e) => {
       e.record.set("prev", orig.get("prev"));
     }
     if (!e.record.get("out")) throw new BadRequestError("Clock-out time is required.");
+    if (e.record.get("in") !== orig.get("in") || e.record.get("out") !== orig.get("out")) u.checkCutoff(e.record.get("in"), e.record.get("out"));
   }
   e.next();
 }, "punches");
