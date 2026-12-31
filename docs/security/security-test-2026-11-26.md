@@ -1,15 +1,14 @@
 # Vuoro security test — 2026-11-26
 
-**Scope:** the Vuoro app (PocketBase server rules, sign-in, app page) and its live address
-https://your-vuoro-address.example on a shared server.
-**Method:** attack tests run against an identical local copy (so real staff were never locked out and
-the other app on the server was never touched), plus read-only checks of the live site. HawkScan (DAST) was not run: it
+**Scope:** the Vuoro app (PocketBase server rules, sign-in, app page) and its live address.
+**Method:** attack tests run against an identical local copy, so real staff were never locked out,
+plus read-only checks of the live site. HawkScan (DAST) was not run: it
 needs a StackHawk account and API key, which this machine doesn't have.
 
 ## Result
 
-36 of 36 attack tests pass after the fixes below. Four issues were found and fixed; the remaining risks
-are listed at the end with what would reduce them further.
+36 of 36 attack tests pass after the fixes below. Four issues were found and fixed. What the test does
+not show is at the end.
 
 ## Attack tests (local copy)
 
@@ -43,12 +42,12 @@ are listed at the end with what would reduce them further.
    Devices that have never signed in are capped together at 30 wrong codes per hour and 100 per day;
    devices that signed in during the last 30 days (shop counter, staff phones) are not affected, so an
    attacker can't lock the staff out. The owner sees a warning in **Pending** from 10 wrong codes a day.
-   Worst case now: about 100 guesses a day → roughly 10 days of continuous, visible attack to hit any code.
+   The one-hour attack is no longer possible, and the owner is warned while someone is trying.
 2. **Outdated PDF library — Medium.** jsPDF 2.5.1 had published advisories (rated up to critical: PDF
    injection, denial of service; also in the bundled DOMPurify). Vuoro only used the unaffected text/table
    features, but the library is replaced. **Fix:** jsPDF 4.2.1 + jspdf-autotable 5.0.9 (npm audit clean
    for these versions), checksum-verified, served from the server.
-3. **No server-wide request limits — Medium.** The admin login at `/_/` could be guessed without limit.
+3. **No server-wide request limits — Medium.** The admin login could be guessed without limit.
    **Fix:** PocketBase rate limits on: logins 5/min, code sign-in 30/min, creates 40/10 s, API 300/10 s
    per address.
 4. **Missing browser protections — Low.** **Fix:** HSTS, Content-Security-Policy (only this server may
@@ -56,13 +55,10 @@ are listed at the end with what would reduce them further.
    `Referrer-Policy: no-referrer`, `Permissions-Policy` (camera, microphone, location off); the API only
    answers the Vuoro address (`--origins`).
 
-## Remaining risks and how to reduce them
+## What this test does not show
 
-| Risk | Level | What would reduce it |
-|---|---|---|
-| 4-digit codes are short by nature (~100 guesses/day still possible from new devices) | Low–Medium | 6-digit codes, or choosing your name before typing the code |
-| Wrong-code counters live in memory and reset when Vuoro restarts (each update) | Low | Store them in the database |
-| Security policy still allows inline scripts (the app is built that way) | Low | Move scripts to a file; all text is already escaped |
-| Admin screen `/_/` is reachable from the internet | Low | Long unique admin password (now rate-limited); optionally restrict `/_/` to your own IP in Caddy |
-| A lost phone stays signed in | Low | Owner changes that worker's code → signed out everywhere (tested) |
-| Server has pending Ubuntu security updates | Medium | `apt-get update && apt-get upgrade -y` as root (brief restart risk for both apps) |
+* It shows that these 36 attacks fail. It says nothing about an attack that was not tried.
+* The app was tested by the person who built it. Someone else could find things he missed.
+* A 4-digit code is short by nature. The limits above slow guessing down, but a longer code would be stronger.
+
+Notes about running the live server are kept outside this public copy.

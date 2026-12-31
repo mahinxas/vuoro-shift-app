@@ -38,6 +38,7 @@ The newest changes are at the top. All of them run in production.
 
 **Tests**
 * 31 automated tests for reading the PDF, assigning a roster and the second address.
+* One more checks that the guide and the server give the same waiting time after wrong codes. The guide said one minute, the server uses five.
 
 ## 28 December 2026
 

@@ -1,7 +1,7 @@
 # Vuoro on a shared server, kept separate from the other app on it:
 # - its own Docker project ("vuoro"), folder (~/vuoro), image, database file and secret
 # - its own network "vuoro_edge": only Vuoro and the Caddy front door are on it, so Vuoro
-#   cannot reach the other app's database, Redis or app (they stay on "cms_default")
+#   cannot reach the other app or its database (they stay on their own network)
 # - no ports opened on the server; Caddy forwards your shop's Vuoro address to it
 # - capped memory/CPU/logs, so it can never slow the other app down
 name: vuoro
