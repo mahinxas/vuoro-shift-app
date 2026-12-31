@@ -76,6 +76,7 @@ PB=/path/to/pocketbase node --test tests/*.test.mjs
 
 ## Docs
 
+* User guide for new staff, 15 slides: [PDF](docs/user-guide/vuoro-from-a-to-z.pdf), or [PowerPoint with speaker notes](docs/user-guide/vuoro-from-a-to-z.pptx). The people, shops and companies in it are made up.
 * [Changelog](CHANGELOG.md)
 * [Security test](docs/security/security-test-2026-11-26.md)
 * [UX review of the clock in and out flow](docs/ux/clock-in-out-review.md)
